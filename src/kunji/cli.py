@@ -889,7 +889,9 @@ def providers_list(ctx: typer.Context) -> None:
         kind = (
             "local"
             if not spec.needs_key
-            else ("Anthropic API" if spec.kind == "anthropic" else "OpenAI-compatible")
+            else {"anthropic": "Anthropic API", "bedrock": "AWS Bedrock"}.get(
+                spec.kind, "OpenAI-compatible"
+            )
         )
         if spec.custom:
             kind = "custom"

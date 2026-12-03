@@ -38,6 +38,8 @@ MESSAGES: dict[str, str] = {
     "home.menu.upgrade_note": "{version} तैयार है",
     "home.menu.exit": "बाहर निकलें",
     "home.bye": "अलविदा",
+    "bedrock.stream.error": "स्ट्रीम में त्रुटि",
+    "bedrock.stream.damaged": "रिस्पॉन्स स्ट्रीम क्षतिग्रस्त हो गई ({detail})",
     "project.using": "{name} इस्तेमाल हो रही है ({tokens} tokens)",
     "project.truncated": "{name} {kb} KB से बड़ी है; सिर्फ़ पहले {kb} KB इस्तेमाल होंगे।",
     "project.none": (

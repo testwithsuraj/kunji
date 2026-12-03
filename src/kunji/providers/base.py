@@ -25,7 +25,7 @@ from kunji.network import client_options, redact_proxy
 class ProviderSpec:
     id: str
     name: str
-    kind: str  # "openai" (OpenAI-compatible) or "anthropic"
+    kind: str  # "openai" (OpenAI-compatible), "anthropic" or "bedrock"
     base_url: str
     env_vars: tuple[str, ...] = ()
     needs_key: bool = True

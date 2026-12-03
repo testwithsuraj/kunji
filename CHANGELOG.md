@@ -7,6 +7,12 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Amazon Bedrock.** `kunji chat -m bedrock:anthropic.claude-3-5-sonnet-20241022-v2:0` now
+  streams answers, with token usage, from Bedrock's Converse API, so you can use Claude, Llama,
+  Mistral and Nova models billed to your AWS account. Sign in with a Bedrock API key
+  (`kunji keys add bedrock`, or `AWS_BEARER_TOKEN_BEDROCK`). The region comes from
+  `providers.bedrock.region` or `AWS_REGION` and defaults to `us-east-1`. Signing in with
+  your normal AWS credentials is not supported yet.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

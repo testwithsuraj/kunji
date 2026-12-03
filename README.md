@@ -187,7 +187,12 @@ Free and local? Install [Ollama](https://ollama.com), then `kunji keys add ollam
 | `fireworks` | Fireworks AI | `FIREWORKS_API_KEY` |
 | `huggingface` | Hugging Face | `HF_TOKEN` |
 | `perplexity` | Perplexity | `PERPLEXITY_API_KEY` |
+| `bedrock` | Amazon Bedrock | `AWS_BEARER_TOKEN_BEDROCK` |
 | `ollama` | Ollama (local) | none |
+
+Bedrock uses a [Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html).
+The region comes from `providers.bedrock.region` or `AWS_REGION` (default `us-east-1`):
+`kunji chat -m bedrock:anthropic.claude-3-5-sonnet-20241022-v2:0`.
 
 Any OpenAI-compatible server (LM Studio, vLLM, LiteLLM proxy…):
 

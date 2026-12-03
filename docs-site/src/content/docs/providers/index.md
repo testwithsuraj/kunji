@@ -24,6 +24,7 @@ Ollama, which runs on your computer.
 | Fireworks AI | `fireworks` | No | [Set up](/docs/providers/fireworks/) |
 | Hugging Face | `huggingface` | No | [Set up](/docs/providers/huggingface/) |
 | Perplexity | `perplexity` | No | [Set up](/docs/providers/perplexity/) |
+| Amazon Bedrock | `bedrock` | No | [Set up](/docs/providers/bedrock/) |
 | Ollama (local) | `ollama` | Always free | [Set up](/docs/providers/ollama/) |
 
 Free tiers change over time; check each provider's site.
