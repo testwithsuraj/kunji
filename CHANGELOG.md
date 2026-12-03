@@ -187,6 +187,13 @@ All notable changes are listed here. The format follows
   in your display currency, estimated) so you can open it in Excel or LibreOffice.
   Example: `kunji usage --csv -d 30 > ai-costs.csv`.
 
+### Changed
+- **Simpler website.** The landing page is now one screen: the pitch, install commands for
+  macOS/Linux and Windows with a copy button, links to Docs and GitHub, a short terminal demo
+  and three points (any provider, the cost of every answer, keys stay in your keychain). The
+  footer has Docs, Changelog, GitHub, Privacy, Terms and the English/Hindi switch. The Features
+  page is removed (the docs cover it), and the page now loads under 100 KB without fonts.
+
 ### Fixed
 - `/edit` no longer loses or blocks edits. Stopping the resent message before any answer arrives
   now brings back your previous question and answer (they were left in the saved chat while the

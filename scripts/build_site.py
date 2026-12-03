@@ -24,7 +24,6 @@ REPO = "https://github.com/testwithsuraj/kunji"
 PAGES = {
     # page: (file name, nav key)
     "index": ("index.html", "home"),
-    "features": ("features.html", "features"),
     "privacy": ("privacy.html", "privacy"),
     "terms": ("terms.html", "terms"),
     "404": ("404.html", "404"),
@@ -38,13 +37,6 @@ META = {
     ("index", "hi"): ("kunji — अपनी API key से हर AI मॉडल, एक टर्मिनल में",
                       "kunji एक मुफ़्त, ओपन-सोर्स टर्मिनल ऐप है जिससे आप अपनी API key से OpenAI, "
                       "Anthropic, Gemini, Groq और Ollama जैसे किसी भी AI मॉडल से चैट कर सकते हैं।"),
-    ("features", "en"): ("Features — kunji",
-                         "Everything kunji does: every AI provider, switching models mid-chat, "
-                         "cost meter and budgets, compare mode, saved prompts, chat history, "
-                         "files, pipes and privacy."),
-    ("features", "hi"): ("फ़ीचर्स — kunji",
-                         "kunji के सभी फ़ीचर्स: हर AI प्रोवाइडर, चैट के बीच मॉडल बदलना, खर्च और बजट, "
-                         "मॉडल की तुलना, सेव किए प्रॉम्प्ट, चैट हिस्ट्री और प्राइवेसी।"),
     ("privacy", "en"): ("Privacy policy — kunji",
                         "How kunji and this website handle your data: your API keys and prompts "
                         "never reach kunji servers."),
@@ -54,25 +46,20 @@ META = {
 
 T = {
     "en": {
-        "skip": "Skip to content", "features": "Features", "docs": "Docs", "menu": "Menu",
+        "skip": "Skip to content", "docs": "Docs", "menu": "Menu",
         "theme": "Switch between light and dark theme", "other": "हिन्दी", "other_lang": "hi",
         "other_name": "हिन्दी में देखें", "stars": "stars",
         "foot": "Kunji (कुंजी) means “key” in Hindi. Made in India, open source under Apache-2.0.",
-        "links": [("docs/", "Documentation"), ("features.html", "Features"),
-                  ("privacy.html", "Privacy"), ("terms.html", "Terms"),
-                  (f"{REPO}/blob/main/LICENSE", "License"), (f"{REPO}/security/policy", "Security"),
-                  (f"{REPO}/blob/main/CHANGELOG.md", "Changelog"),
-                  (f"{REPO}/issues/new/choose", "Report a problem")],
+        "links": [("docs/", "Docs"), (f"{REPO}/blob/main/CHANGELOG.md", "Changelog"),
+                  (REPO, "GitHub"), ("privacy.html", "Privacy"), ("terms.html", "Terms")],
     },
     "hi": {
-        "skip": "सीधे सामग्री पर जाएँ", "features": "फ़ीचर्स", "docs": "डॉक्स", "menu": "मेन्यू",
+        "skip": "सीधे सामग्री पर जाएँ", "docs": "डॉक्स", "menu": "मेन्यू",
         "theme": "लाइट और डार्क थीम बदलें", "other": "English", "other_lang": "en",
         "other_name": "View in English", "stars": "स्टार",
         "foot": "कुंजी यानी “key”। भारत में बना, Apache-2.0 लाइसेंस के तहत ओपन सोर्स।",
-        "links": [("docs/", "डॉक्यूमेंटेशन"), ("features.html", "फ़ीचर्स"),
-                  ("privacy.html", "प्राइवेसी"), ("terms.html", "शर्तें"),
-                  (f"{REPO}/blob/main/LICENSE", "लाइसेंस"),
-                  (f"{REPO}/issues/new/choose", "समस्या बताएँ")],
+        "links": [("docs/", "डॉक्स"), (f"{REPO}/blob/main/CHANGELOG.md", "चेंजलॉग"),
+                  (REPO, "GitHub"), ("privacy.html", "प्राइवेसी"), ("terms.html", "शर्तें")],
     },
 }
 
@@ -144,10 +131,17 @@ def layout(page: str, lang: str, body: str) -> str:
             return en_root + target
         return target
 
-    foot_links = "".join(
-        f'<li><a href="{href if href.startswith("http") else (up + href if href.startswith("docs/") else local(href))}">{label}</a></li>'
-        for href, label in t["links"]
-    )
+    root = "/" if page == "404" else ""   # the 404 page is served from any path
+
+    def foot_href(href: str) -> str:
+        if href.startswith("http"):
+            return href
+        return root + (up + href if href.startswith("docs/") else local(href))
+
+    foot_links = "".join(f'<li><a href="{foot_href(href)}">{label}</a></li>' for href, label in t["links"])
+    lang_href = "/hi/" if page == "404" else other_href
+    foot_links += (f'<li><a class="lang" href="{lang_href}" hreflang="{other}" lang="{other}" '
+                   f'title="{t["other_name"]}">{t["other"]}</a></li>')
     robots = '<meta name="robots" content="noindex">' if page == "404" else ""
     base_path = "/" if page == "404" else up
     canonical = "" if page == "404" else f'<link rel="canonical" href="{url(page, lang)}">'
@@ -186,11 +180,9 @@ def layout(page: str, lang: str, body: str) -> str:
     <a class="brand" href="{base_path if page == '404' else home}" aria-label="kunji home">{LOGO}kunji</a>
     <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="{t["menu"]}">{BARS}</button>
     <nav id="nav" class="nav" aria-label="Main">
-      {nav_link((base_path if page == '404' else '') + 'features.html', t["features"], "features")}
       {nav_link(('/' if page == '404' else up) + 'docs/', t["docs"], "docs")}
       <a href="{REPO}" class="gh">GitHub<span class="stars" data-stars hidden>{STAR}<span data-stars-count></span><span class="sr-only"> {t["stars"]}</span></span></a>
       <span class="tools">
-        <a class="lang" href="{('/hi/' if page == '404' else other_href)}" hreflang="{other}" lang="{other}" title="{t["other_name"]}">{t["other"]}</a>
         <button class="icon-btn theme-btn" type="button" aria-label="{t["theme"]}" title="{t["theme"]}">{SUN}{MOON}</button>
       </span>
     </nav>

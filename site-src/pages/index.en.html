@@ -1,7 +1,6 @@
 <div class="wrap hero">
   <div>
-    <h1><span>Your keys.</span> <span>Every AI model.</span> <span>One terminal.</span></h1>
-    <p class="lede">kunji is a free, open-source chat app for your terminal. Bring your own API key from any provider, switch models mid-conversation, and see what every reply costs.</p>
+    <h1>Every AI model in your terminal. Your keys, your costs.</h1>
     <div class="install-os" role="tablist" aria-label="macOS / Linux / Windows">
       <button type="button" role="tab" data-os="unix" aria-selected="true">macOS / Linux</button>
       <button type="button" role="tab" data-os="win" aria-selected="false">Windows</button>
@@ -14,112 +13,22 @@
       <code>irm https://kunji.iamsuraj.me/install.ps1 | iex</code>
       <button class="copy" type="button" data-copy="irm https://kunji.iamsuraj.me/install.ps1 | iex" data-copied="Copied">Copy</button>
     </div>
-    <p class="alt">No Python needed. Open a new terminal afterwards and type <code>kunji</code>.<br>Prefer pip? <code>pip install kunji</code> · <a href="docs/getting-started/installation/">All install options</a></p>
-    <p class="facts"><a href="https://github.com/testwithsuraj/kunji/releases/latest" data-version="Version">Version 0.1.2</a> <span>Free and open source</span> <span>Windows, macOS, Linux</span></p>
+    <p class="alt">No Python needed. Open a new terminal afterwards and type <code>kunji</code>.</p>
+    <p class="actions"><a class="btn primary" href="docs/">Docs</a> <a class="btn ghost" href="https://github.com/testwithsuraj/kunji">GitHub</a></p>
   </div>
 
-  <figure class="term" aria-label="Interactive kunji demo">
-    <div class="term-bar">
-      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <div class="tabs" role="tablist" aria-label="Demos">
-        <button class="tab" role="tab" type="button" data-demo="chat" aria-selected="true">Chat</button>
-        <button class="tab" role="tab" type="button" data-demo="switch" aria-selected="false" tabindex="-1">Switch model</button>
-        <button class="tab" role="tab" type="button" data-demo="compare" aria-selected="false" tabindex="-1">Compare</button>
-        <button class="tab" role="tab" type="button" data-demo="commit" aria-selected="false" tabindex="-1">@commit</button>
-        <button class="tab" role="tab" type="button" data-demo="budget" aria-selected="false" tabindex="-1">Budget</button>
-      </div>
-    </div>
-    <div class="screen" id="screen" role="tabpanel" aria-live="off"></div>
-    <div class="progress" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+  <figure class="term" aria-label="kunji demo">
+    <div class="screen" id="screen" role="img" aria-label="A short chat in kunji that shows the cost of the answer"></div>
+    <button class="pause" type="button" data-pause="Pause demo" data-play="Play demo">Pause demo</button>
   </figure>
 </div>
-</div>
 
-<!-- Product Demo Video Placeholder -->
-<section class="wrap" id="demo-video" style="margin-top: 3rem; text-align: center;">
-  <div style="background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 4rem 1rem; color: #888;">
-    <h2>🎥 Product Demo Video</h2>
-    <p>(Video will be embedded here)</p>
-  </div>
-</section>
-
-<section id="features">
+<section class="points">
   <div class="wrap">
-    <h2>Made for people who use more than one model</h2>
-    <p class="intro">You already pay OpenAI, Anthropic or Google directly. kunji puts all of them behind one clean prompt, and keeps you in control of the bill.</p>
-    <dl class="features">
-      <div><dt>Switch models without losing the thread</dt><dd>Type <code>/model groq:llama-3.3-70b-versatile</code> and keep talking. The conversation carries over.</dd></div>
-      <div><dt>See the cost of every reply</dt><dd>Tokens and price under each answer, <code>/cost</code> for the session, <code>kunji usage</code> for the week. In your currency, including ₹.</dd></div>
-      <div><dt>Daily budgets</dt><dd>Set a limit per provider or overall. kunji warns at 80% and stops at 100%, so a long night never turns into a surprise bill.</dd></div>
-      <div><dt>Compare models side by side</dt><dd><code>kunji compare "…"</code> sends one prompt to several models at once and shows which was fastest and cheapest.</dd></div>
-      <div><dt>Saved prompts</dt><dd><code>kunji @commit</code> writes a commit message from your staged changes. <code>@explain</code>, <code>@review</code> and <code>@translate</code> are built in, and you can add your own.</dd></div>
-      <div><dt>Chats you can come back to</dt><dd>Every conversation is saved on your computer. Continue the last one with <code>kunji chat -c</code>, or search them all.</dd></div>
-    </dl>
-    <p class="more"><a href="features.html">See all features</a></p>
-  </div>
-</section>
-
-<section id="providers">
-  <div class="wrap">
-    <h2>Fifteen providers, plus any compatible server</h2>
-    <p class="intro">Run local models with Ollama for free, or add LM Studio, vLLM or your own proxy with one command.</p>
-    <p class="providers">OpenAI, Anthropic, Google Gemini, Groq, OpenRouter, DeepSeek, Mistral, xAI, Together AI, DeepInfra, Perplexity, Cerebras, Fireworks AI, Hugging Face, Ollama <span>and your own OpenAI-compatible server.</span></p>
-    <p class="more"><a href="docs/providers/">Set up a provider</a></p>
-  </div>
-</section>
-
-<section id="privacy">
-  <div class="wrap">
-    <h2>Your keys never leave your machine</h2>
-    <p class="intro">Keys are stored in Windows Credential Manager, macOS Keychain or Linux Secret Service, never in a text file. Your prompts go straight to the provider you chose. kunji has no server in between.</p>
-    <div class="scroll">
-      <table class="privacy">
-        <thead><tr><th scope="col">What</th><th scope="col">Where it goes</th><th scope="col">Can you turn it off?</th></tr></thead>
-        <tbody>
-          <tr><td>Your API keys</td><td>Only to that key's own provider</td><td class="na">—</td></tr>
-          <tr><td>Your prompts and answers</td><td>Only between you and the provider</td><td class="na">—</td></tr>
-          <tr><td>Usage, chats and costs</td><td>Stay on your computer</td><td>Delete them any time</td></tr>
-          <tr><td>Price list and version check</td><td>Public downloads, nothing about you is sent</td><td>Yes, one setting each</td></tr>
-          <tr><td>Anything to kunji servers</td><td class="never">Never</td><td class="na">—</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section id="install">
-  <div class="wrap">
-    <h2>Start in a minute</h2>
-    <p class="intro">Windows, macOS and Linux. No Python needed. Full guide: <a href="docs/getting-started/installation/">installation docs</a>.</p>
-    <ol class="steps">
-      <li><h3>Install</h3><p>On Windows, run <code>irm https://kunji.iamsuraj.me/install.ps1 | iex</code> in PowerShell. On macOS and Linux:</p><pre>curl -fsSL https://kunji.iamsuraj.me/install.sh | sh</pre></li>
-      <li><h3>Open kunji</h3><p>The menu helps you add a key. kunji checks it works, then keeps it in your OS keychain.</p><pre>kunji</pre></li>
-      <li><h3>Chat</h3><p>Pick <strong>Start a new chat</strong>. Type <code>/</code> to see every command.</p><pre>› hello</pre></li>
-    </ol>
-  </div>
-</section>
-
-<section class="cta">
-  <div class="wrap">
-    <div>
-      <h2>Free, open source, and yours.</h2>
-      <p>Read the docs, or star kunji on GitHub to follow what's next.</p>
-    </div>
-    <div class="buttons">
-      <a class="btn primary" href="docs/getting-started/quickstart/">Read the quick start</a>
-      <a class="btn ghost" href="https://github.com/testwithsuraj/kunji">Star on GitHub</a>
-    </div>
-  </div>
-</section>
-<!-- Contributors Section -->
-<section id="contributors" class="wrap" style="margin-top: 3rem; margin-bottom: 3rem;">
-  <h2>Built by the community</h2>
-  <p class="intro">Kunji is made possible by amazing contributors from all over the world.</p>
-  
-  <div id="contributors-grid" style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 2rem;">
-    <!-- Avatars will be loaded here -->
-    <div style="padding: 1rem; border: 1px dashed #444; border-radius: 8px; color: #888;">
-      Loading contributors...
-    </div>
+    <ul>
+      <li><h2>Any provider</h2><p>OpenAI, Anthropic, Gemini, Groq, Ollama and more. Switch models mid-chat.</p></li>
+      <li><h2>See the cost of every answer</h2><p>Tokens and price under each reply, with daily budgets.</p></li>
+      <li><h2>Keys stay in your keychain</h2><p>Prompts go straight to your provider. kunji has no server in between.</p></li>
+    </ul>
   </div>
 </section>
