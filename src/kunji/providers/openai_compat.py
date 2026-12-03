@@ -32,6 +32,9 @@ class OpenAICompatProvider(Provider):
             headers["x-title"] = "kunji"
         return headers
 
+    def _chat_url(self, model: str) -> str:
+        return self._url("/chat/completions")
+
     def list_models(self) -> list[str]:
         try:
             response = self.client.get(self._url("/models"), headers=self._headers())
@@ -74,7 +77,9 @@ class OpenAICompatProvider(Provider):
         msgs += [{"role": m.role, "content": self._content(m)} for m in messages]
         body: dict[str, Any] = {"model": model, "messages": msgs, "stream": True}
         # OpenAI's newer models require max_completion_tokens; others use max_tokens.
-        body["max_completion_tokens" if self.spec.id == "openai" else "max_tokens"] = max_tokens
+        body["max_completion_tokens" if self.spec.id in ("openai", "azure") else "max_tokens"] = (
+            max_tokens
+        )
         if include_usage:
             body["stream_options"] = {"include_usage": True}
         return body
@@ -91,7 +96,7 @@ class OpenAICompatProvider(Provider):
             body = self._body(model, messages, system, max_tokens, include_usage)
             try:
                 with self.client.stream(
-                    "POST", self._url("/chat/completions"), json=body, headers=self._headers()
+                    "POST", self._chat_url(model), json=body, headers=self._headers()
                 ) as response:
                     if response.status_code == 400 and include_usage:
                         response.read()

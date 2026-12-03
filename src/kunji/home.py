@@ -412,7 +412,7 @@ class Home:
     def _keys_add(self) -> None:
         from kunji.cli import keys_add
 
-        keys_add(None, None, False, False)
+        keys_add(None, None, False, False, None)
 
     def do_add_provider(self) -> None:
         self.run_safely(self._keys_add)

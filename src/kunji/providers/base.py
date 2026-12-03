@@ -25,13 +25,14 @@ from kunji.network import client_options, redact_proxy
 class ProviderSpec:
     id: str
     name: str
-    kind: str  # "openai" (OpenAI-compatible) or "anthropic"
+    kind: str  # "openai" (OpenAI-compatible), "anthropic" or "azure"
     base_url: str
     env_vars: tuple[str, ...] = ()
     needs_key: bool = True
     key_url: str = ""
     openrouter_prefix: str | None = None  # used to look up prices
     custom: bool = False
+    api_version: str = ""  # Azure OpenAI only: the ?api-version= of per-deployment URLs
 
 
 IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp", "image/gif")

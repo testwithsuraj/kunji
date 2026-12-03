@@ -32,7 +32,7 @@ You pay each provider directly. Kunji never sees your bill, your keys or your pr
 ## Why kunji
 
 - **One tool, every provider.** OpenAI, Anthropic, Google Gemini, Groq, OpenRouter,
-  DeepSeek, Mistral, xAI, Together, DeepInfra, Perplexity, Cerebras, Fireworks AI, Hugging Face, Ollama (local), plus any OpenAI-compatible
+  DeepSeek, Mistral, xAI, Together, DeepInfra, Perplexity, Cerebras, Fireworks AI, Hugging Face, Azure OpenAI, Ollama (local), plus any OpenAI-compatible
   server.
 - **Switch models mid-conversation** with `/model` — the conversation carries over.
 - **Live cost meter.** Every reply shows tokens and cost. `/cost` and `kunji usage`
@@ -187,6 +187,7 @@ Free and local? Install [Ollama](https://ollama.com), then `kunji keys add ollam
 | `fireworks` | Fireworks AI | `FIREWORKS_API_KEY` |
 | `huggingface` | Hugging Face | `HF_TOKEN` |
 | `perplexity` | Perplexity | `PERPLEXITY_API_KEY` |
+| `azure` | Azure OpenAI | `AZURE_OPENAI_API_KEY` |
 | `ollama` | Ollama (local) | none |
 
 Any OpenAI-compatible server (LM Studio, vLLM, LiteLLM proxy…):

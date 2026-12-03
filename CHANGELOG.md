@@ -7,6 +7,12 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Azure OpenAI.** Use your company's Azure deployments with `kunji chat -m azure:<deployment>`.
+  `kunji keys add azure` asks for your resource name and checks the key; the key can also come
+  from `AZURE_OPENAI_API_KEY`. kunji sends it in the `api-key` header, and streaming, usage and
+  cost work as with OpenAI. Pick the API version with `providers.azure.api_version`, or set
+  `providers.azure.base_url` to your `https://<resource>.openai.azure.com/openai/v1/` address.
+  See the new Azure OpenAI page in the docs.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

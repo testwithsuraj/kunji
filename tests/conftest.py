@@ -47,6 +47,7 @@ def isolated(tmp_path, monkeypatch):
         "GOOGLE_API_KEY",
         "GROQ_API_KEY",
         "OPENROUTER_API_KEY",
+        "AZURE_OPENAI_API_KEY",
         "KUNJI_DEV",
         "KUNJI_DEV_PUBLIC_KEY",
         "HTTP_PROXY",

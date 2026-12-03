@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 import httpx
 
 from kunji.config import Config
+from kunji.i18n import t
 from kunji.keystore import get_key
 from kunji.providers.anthropic import AnthropicProvider
+from kunji.providers.azure import (
+    DEFAULT_AZURE_API_VERSION,
+    AzureOpenAIProvider,
+    azure_base_url,
+)
 from kunji.providers.base import (
     Provider,
     ProviderError,
@@ -140,6 +147,16 @@ BUILTIN: dict[str, ProviderSpec] = {
             key_url="https://huggingface.co/settings/tokens",
         ),
         ProviderSpec(
+            "azure",
+            "Azure OpenAI",
+            "azure",
+            "",  # set from providers.azure.resource (or providers.azure.base_url)
+            env_vars=("AZURE_OPENAI_API_KEY",),
+            key_url="https://portal.azure.com/#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub/~/OpenAI",
+            openrouter_prefix="openai",
+            api_version=DEFAULT_AZURE_API_VERSION,
+        ),
+        ProviderSpec(
             "ollama",
             "Ollama (local)",
             "openai",
@@ -173,19 +190,17 @@ def all_specs(cfg: Config) -> dict[str, ProviderSpec]:
         )
     # Allow overriding the base URL of built-ins (e.g. remote Ollama, proxies).
     for pid, entry in (cfg.get("providers") or {}).items():
-        if pid in specs and isinstance(entry, dict) and entry.get("base_url"):
-            s = specs[pid]
-            specs[pid] = ProviderSpec(
-                s.id,
-                s.name,
-                s.kind,
-                str(entry["base_url"]),
-                s.env_vars,
-                s.needs_key,
-                s.key_url,
-                s.openrouter_prefix,
-                s.custom,
+        if pid not in specs or not isinstance(entry, dict):
+            continue
+        s = specs[pid]
+        if s.kind == "azure":
+            specs[pid] = replace(
+                s,
+                base_url=azure_base_url(entry.get("base_url"), entry.get("resource")),
+                api_version=str(entry.get("api_version") or s.api_version),
             )
+        elif entry.get("base_url"):
+            specs[pid] = replace(s, base_url=str(entry["base_url"]))
     return specs
 
 
@@ -280,7 +295,21 @@ def make_provider(
                 f"No API key found for {spec.name}.",
                 hint=f"Add one with: kunji keys add {spec.id}",
             )
-    cls = AnthropicProvider if spec.kind == "anthropic" else OpenAICompatProvider
+    if spec.kind == "azure" and not spec.base_url:
+        raise ProviderError(
+            t("azure.resource.unset", name=spec.name),
+            hint=t("azure.resource.unset_hint"),
+        )
+    if spec.kind == "azure" and not spec.base_url.lower().startswith("https://"):
+        raise ProviderError(
+            t("azure.base_url.insecure", name=spec.name),
+            hint=t("azure.base_url.insecure_hint"),
+        )
+    cls: type[Provider] = OpenAICompatProvider
+    if spec.kind == "anthropic":
+        cls = AnthropicProvider
+    elif spec.kind == "azure":
+        cls = AzureOpenAIProvider
     timeout = timeout_from_config(cfg) if cfg is not None else None
     proxy = cfg.proxy if cfg is not None else None
     return cls(spec, api_key, transport=transport, timeout=timeout, proxy=proxy)

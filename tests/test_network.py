@@ -1,6 +1,7 @@
 """network.proxy and the HTTPS_PROXY / NO_PROXY environment variables. No real network."""
 
 import json
+from dataclasses import replace
 
 import httpcore
 import httpx
@@ -21,6 +22,7 @@ from kunji.network import (
 from kunji.providers import BUILTIN, make_provider
 
 runner = CliRunner()
+AZURE_URL = "https://acme.openai.azure.com"  # the azure built-in has no address until configured
 PROXY = "http://proxy.example.com:8080"
 SECRET = "s3cr3t-pa55"
 PROXY_WITH_PASSWORD = f"http://alice:{SECRET}@proxy.example.com:8080"
@@ -71,6 +73,7 @@ def spy(monkeypatch):
 
 @pytest.mark.parametrize("spec", [s for s in BUILTIN.values() if s.id != "ollama"])
 def test_setting_is_used_by_every_provider(spec):
+    spec = replace(spec, base_url=spec.base_url or AZURE_URL)
     with make_provider(spec, api_key="k", cfg=config_with_proxy()) as provider:
         assert route(provider.client, spec.base_url) == "http://proxy.example.com:8080"
 
@@ -116,6 +119,7 @@ def test_env_proxy_is_honoured_by_every_provider(monkeypatch, name):
     for spec in BUILTIN.values():
         if spec.id == "ollama":
             continue
+        spec = replace(spec, base_url=spec.base_url or AZURE_URL)
         with make_provider(spec, api_key="k", cfg=Config.load()) as provider:
             assert route(provider.client, spec.base_url) == "http://envproxy.example.com:3128"
 

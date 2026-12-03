@@ -7,7 +7,7 @@ servers in the path of your conversations.
 
 | Request | When | What is sent | Turn off |
 | --- | --- | --- | --- |
-| Your provider's API | When you chat, ask, compare, list models | Your prompt + your key, to that provider only. The text of a `KUNJI.md` / `AGENTS.md` found in your repo is part of the system prompt | `--no-project`, or `kunji config set chat.project_file false` |
+| Your provider's API | When you chat, ask, compare, list models | Your prompt + your key, to that provider only. For Azure OpenAI that is `<your resource>.openai.azure.com` (or your `providers.azure.base_url`). The text of a `KUNJI.md` / `AGENTS.md` found in your repo is part of the system prompt | `--no-project`, or `kunji config set chat.project_file false` |
 | `pypi.org/pypi/kunji/json` | At most once a day | Nothing about you (plain GET) | `kunji config set updates.check false` |
 | `openrouter.ai/api/v1/models` | At most once a day | Nothing about you (plain GET, public price list) | `kunji config set network.catalog false` |
 | `raw.githubusercontent.com/…/catalog/pricing.json` | At most once a day | Nothing about you | `kunji config set network.catalog false` |

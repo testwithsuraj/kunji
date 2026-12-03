@@ -46,6 +46,11 @@ default_model = "gpt-4o-mini"
 added = "2026-11-02T17:00:00+00:00"
 # base_url = "https://my-proxy.example.com/v1"   # optional override
 
+[providers.azure]         # `kunji keys add azure` asks for the resource
+resource = "my-company-openai"       # https://<resource>.openai.azure.com
+# api_version = "2024-10-21"         # optional
+# base_url = "https://my-company-openai.openai.azure.com/openai/v1/"   # optional, overrides resource
+
 [custom_providers.lmstudio]   # written by `kunji providers add`
 name = "LM Studio"
 base_url = "http://localhost:1234/v1"
