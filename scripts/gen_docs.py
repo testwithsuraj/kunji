@@ -278,6 +278,9 @@ PROVIDER_NOTES = {
     "groq": "Groq is known for very fast answers and has a free tier, which makes it a good "
             "first provider.",
     "gemini": "Google AI Studio has a free tier, which makes Gemini a good first provider.",
+    "vertex": "Vertex AI is Google Cloud's hosted Gemini (and some partner models), billed to "
+              "your Google Cloud project. It has no API keys: kunji signs in with your `gcloud` "
+              "login or a service account file.",
 }
 
 
@@ -288,7 +291,8 @@ def gen_providers() -> None:
             f.unlink()
     out_dir.mkdir(parents=True, exist_ok=True)
     for i, spec in enumerate(BUILTIN.values()):
-        kind = ("Runs locally, no key" if not spec.needs_key else
+        kind = ("Google Cloud sign-in, no key" if spec.kind == "vertex" else
+                "Runs locally, no key" if not spec.needs_key else
                 "Anthropic API" if spec.kind == "anthropic" else "OpenAI-compatible API")
         title = f"Use {spec.name} in your terminal"
         desc = (f"Chat with {spec.name} models from the command line with kunji: "
@@ -300,6 +304,20 @@ def gen_providers() -> None:
                       "works, then stores it in your OS keychain.",
                       "3. Pick a default model from the list (type to search).",
                       "4. Run `kunji` and start chatting."]
+        elif spec.kind == "vertex":
+            steps += ["1. Enable the Vertex AI API in your Google Cloud project.",
+                      "2. Sign in with your own login (install "
+                      "[gcloud](https://cloud.google.com/sdk/docs/install) and run "
+                      "`gcloud auth login`), or point kunji at a service account key with "
+                      "the Vertex AI User role: `kunji config set providers.vertex.credentials "
+                      "/path/to/key.json` (or set `GOOGLE_APPLICATION_CREDENTIALS`).",
+                      "3. Set the project: `kunji config set providers.vertex.project "
+                      "my-gcp-project`. The region defaults to `us-central1`; change it with "
+                      "`providers.vertex.location`. `GOOGLE_CLOUD_PROJECT` and "
+                      "`GOOGLE_CLOUD_LOCATION` also work.",
+                      f"4. Run `kunji keys add {spec.id}` to check the sign-in, then "
+                      "`kunji` and start chatting. `kunji doctor` shows which credential "
+                      "source is used, without printing it."]
         else:
             steps += [f"1. Install Ollama from [{spec.key_url}]({spec.key_url}) and download a "
                       "model, for example `ollama pull llama3.2`.",

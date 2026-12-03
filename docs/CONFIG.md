@@ -46,6 +46,12 @@ default_model = "gpt-4o-mini"
 added = "2026-11-02T17:00:00+00:00"
 # base_url = "https://my-proxy.example.com/v1"   # optional override
 
+[providers.vertex]        # Google Vertex AI: no key, signs in with gcloud or a service account file
+project = "my-gcp-project"        # or GOOGLE_CLOUD_PROJECT, or the project_id in the service account file
+location = "us-central1"          # or GOOGLE_CLOUD_LOCATION; "global" is allowed
+# credentials = "/path/to/service-account.json"   # or GOOGLE_APPLICATION_CREDENTIALS; unset = gcloud
+default_model = "gemini-2.5-flash"
+
 [custom_providers.lmstudio]   # written by `kunji providers add`
 name = "LM Studio"
 base_url = "http://localhost:1234/v1"

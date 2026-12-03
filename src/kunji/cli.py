@@ -49,6 +49,9 @@ from kunji.providers import (
     resolve_ref,
 )
 from kunji.providers.registry import ProviderSpec, all_specs, get_spec, key_for, valid_provider_id
+from kunji.providers.vertex import credentials_source
+from kunji.providers.vertex import describe_source as describe_vertex_source
+from kunji.providers.vertex import env_configured as vertex_env_set
 from kunji.ui import (
     Capped,
     Card,
@@ -887,7 +890,9 @@ def providers_list(ctx: typer.Context) -> None:
     rows = []
     for pid, spec in all_specs(cfg).items():
         kind = (
-            "local"
+            t("vertex.login")
+            if spec.kind == "vertex"
+            else "local"
             if not spec.needs_key
             else ("Anthropic API" if spec.kind == "anthropic" else "OpenAI-compatible")
         )
@@ -895,6 +900,8 @@ def providers_list(ctx: typer.Context) -> None:
             kind = "custom"
         key, _ = key_for(spec)
         state = "LOCAL" if not spec.needs_key else ("KEY SET" if key else "—")
+        if spec.kind == "vertex":
+            state = t("vertex.state.login")
         rows.append(
             [pid, spec.name, kind, spec.env_vars[0] if spec.env_vars else "—", status_text(state)]
         )
@@ -2006,7 +2013,9 @@ def _doctor_checks(
             )
         )
     configured = [
-        pid for pid, spec in all_specs(cfg).items() if cfg.provider_entry(pid) or key_for(spec)[0]
+        pid
+        for pid, spec in all_specs(cfg).items()
+        if cfg.provider_entry(pid) or key_for(spec)[0] or (pid == "vertex" and vertex_env_set())
     ]
     if configured:
         add(DoctorCheck("providers", "Providers", "ok", ", ".join(configured)))
@@ -2014,6 +2023,24 @@ def _doctor_checks(
         add(
             DoctorCheck(
                 "providers", "No providers yet", "warn", None, "run: kunji keys add", mark="warn"
+            )
+        )
+    if "vertex" in configured:
+        usable, how = describe_vertex_source(cfg)
+        uses_file = credentials_source(cfg)[1] is not None
+        add(
+            DoctorCheck(
+                "vertex_credentials",
+                t("doctor.vertex.ok") if usable else t("doctor.vertex.fail"),
+                "ok" if usable else "fail",
+                how,
+                None
+                if usable
+                else t("doctor.vertex.fix_file")
+                if uses_file
+                else t("doctor.vertex.fix"),
+                not usable,
+                "ok" if usable else "warn",
             )
         )
     if problem := cfg.proxy_problem():

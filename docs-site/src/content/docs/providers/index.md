@@ -6,13 +6,15 @@ sidebar:
 ---
 
 kunji works with these providers. You need your own API key for each one you use, except
-Ollama, which runs on your computer.
+Ollama, which runs on your computer, and Google Vertex AI, which signs in with your Google
+Cloud account instead of a key.
 
 | Provider | Id | Free option | Guide |
 | --- | --- | --- | --- |
 | OpenAI | `openai` | No | [Set up](/docs/providers/openai/) |
 | Anthropic | `anthropic` | No | [Set up](/docs/providers/anthropic/) |
 | Google Gemini | `gemini` | Free tier | [Set up](/docs/providers/gemini/) |
+| Google Vertex AI | `vertex` | No | [Set up](/docs/providers/vertex/) |
 | Groq | `groq` | Free tier | [Set up](/docs/providers/groq/) |
 | OpenRouter | `openrouter` | Some free models | [Set up](/docs/providers/openrouter/) |
 | DeepSeek | `deepseek` | No | [Set up](/docs/providers/deepseek/) |

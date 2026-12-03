@@ -7,6 +7,16 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Google Vertex AI provider.** Use Gemini and partner models on Google Cloud with
+  `kunji chat -m vertex:gemini-2.5-flash`. There is no API key: kunji signs in with your
+  `gcloud` login (`gcloud auth print-access-token`) or with a service account JSON file
+  (`providers.vertex.credentials` or `GOOGLE_APPLICATION_CREDENTIALS`), and renews the
+  short-lived token itself. Set the project and region with
+  `kunji config set providers.vertex.project <id>` and `providers.vertex.location` (default
+  `us-central1`; `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION` also work). `kunji doctor`
+  says which credential source it will use, without showing a path or token. Tokens stay in
+  memory. Vertex has no model list endpoint here, so `kunji models vertex` shows a fixed set of
+  Gemini ids; any other model id still works.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

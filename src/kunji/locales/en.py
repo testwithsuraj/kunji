@@ -40,6 +40,58 @@ MESSAGES: dict[str, str] = {
     "home.menu.upgrade_note": "{version} is ready",
     "home.menu.exit": "Exit",
     "home.bye": "bye",
+    "vertex.login": "Google login",
+    "vertex.state.login": "LOGIN",
+    "vertex.src.file_missing": "service account file from {where} was not found",
+    "vertex.src.file": "service account file from {where}",
+    "vertex.src.none": "gcloud not found and no service account file set",
+    "vertex.src.gcloud": "gcloud (gcloud auth print-access-token)",
+    "vertex.sa.read": "Could not read the Google service account file.",
+    "vertex.sa.read_hint": (
+        "Check providers.vertex.credentials or GOOGLE_APPLICATION_CREDENTIALS. ({error})"
+    ),
+    "vertex.sa.json": "The Google service account file is not valid JSON.",
+    "vertex.sa.fresh_key": "Download a fresh key from IAM & Admin > Service Accounts.",
+    "vertex.sa.not_key": "That file is not a Google service account key.",
+    "vertex.sa.not_key_hint": (
+        "It needs type, client_email and private_key. For your own "
+        "login, unset it and use: gcloud auth login"
+    ),
+    "vertex.sa.private_key": (
+        "The private key in the Google service account file could not be read."
+    ),
+    "vertex.sa.not_rsa": "The service account private key is not an RSA key.",
+    "vertex.token.unreachable": "Could not reach Google to sign in: {detail}",
+    "vertex.token.rejected": "Google rejected the service account ({status})",
+    "vertex.token.rejected_hint": "Check that the key is active and the account may use Vertex AI.",
+    "vertex.gcloud.none": "No Google credentials found.",
+    "vertex.gcloud.none_hint": (
+        "Install gcloud and run: gcloud auth login   (or set "
+        "GOOGLE_APPLICATION_CREDENTIALS to a service account file)"
+    ),
+    "vertex.gcloud.run": "Could not run gcloud ({error}).",
+    "vertex.gcloud.run_hint": "Try it yourself: gcloud auth print-access-token",
+    "vertex.gcloud.token": "gcloud could not give an access token",
+    "vertex.gcloud.token_hint": "Sign in with: gcloud auth login",
+    "vertex.project.unset": "No Google Cloud project set for Vertex AI.",
+    "vertex.project.unset_hint": (
+        "Set it with: kunji config set providers.vertex.project <project-id>"
+    ),
+    "vertex.refused": "{name} refused the credentials ({status})",
+    "vertex.refused_hint": (
+        "Check the project, the Vertex AI API is enabled, and the "
+        "account has the 'Vertex AI User' role. Run: kunji doctor"
+    ),
+    "doctor.vertex.ok": "Vertex AI credentials",
+    "doctor.vertex.fail": "Vertex AI has no credentials",
+    "doctor.vertex.fix": "run: gcloud auth login",
+    "doctor.vertex.fix_file": (
+        "fix or unset providers.vertex.credentials / GOOGLE_APPLICATION_CREDENTIALS"
+    ),
+    "vertex.base_url.insecure": (
+        "The Vertex AI base_url must use https, or your token would be sent in clear text."
+    ),
+    "vertex.base_url.insecure_hint": "Use an https:// address or remove providers.vertex.base_url.",
     "project.using": "using {name} ({tokens} tokens)",
     "project.truncated": "{name} is longer than {kb} KB; only the first {kb} KB are used.",
     "project.none": (

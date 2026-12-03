@@ -16,6 +16,7 @@ from kunji.providers.base import (
     timeout_from_config,
 )
 from kunji.providers.openai_compat import OpenAICompatProvider
+from kunji.providers.vertex import BASE_URL_PLACEHOLDER, VertexProvider
 
 BUILTIN: dict[str, ProviderSpec] = {
     spec.id: spec
@@ -138,6 +139,15 @@ BUILTIN: dict[str, ProviderSpec] = {
             "https://router.huggingface.co/v1",
             env_vars=("HF_TOKEN",),
             key_url="https://huggingface.co/settings/tokens",
+        ),
+        ProviderSpec(
+            "vertex",
+            "Google Vertex AI",
+            "vertex",
+            BASE_URL_PLACEHOLDER,
+            needs_key=False,  # signs in with gcloud or a service account file, not a key
+            key_url="https://cloud.google.com/vertex-ai/docs/start/cloud-environment",
+            openrouter_prefix="google",
         ),
         ProviderSpec(
             "ollama",
@@ -280,7 +290,11 @@ def make_provider(
                 f"No API key found for {spec.name}.",
                 hint=f"Add one with: kunji keys add {spec.id}",
             )
-    cls = AnthropicProvider if spec.kind == "anthropic" else OpenAICompatProvider
     timeout = timeout_from_config(cfg) if cfg is not None else None
     proxy = cfg.proxy if cfg is not None else None
+    if spec.kind == "vertex":
+        return VertexProvider(
+            spec, api_key, transport=transport, timeout=timeout, proxy=proxy, cfg=cfg
+        )
+    cls = AnthropicProvider if spec.kind == "anthropic" else OpenAICompatProvider
     return cls(spec, api_key, transport=transport, timeout=timeout, proxy=proxy)

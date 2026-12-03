@@ -8,11 +8,19 @@ servers in the path of your conversations.
 | Request | When | What is sent | Turn off |
 | --- | --- | --- | --- |
 | Your provider's API | When you chat, ask, compare, list models | Your prompt + your key, to that provider only. The text of a `KUNJI.md` / `AGENTS.md` found in your repo is part of the system prompt | `--no-project`, or `kunji config set chat.project_file false` |
+| `oauth2.googleapis.com/token` (or the `token_uri` in your service account file) | **Only if you use Google Vertex AI with a service account file**, about once an hour | A short-lived sign-in token request signed with that file's private key. The key itself is never sent | Don't use `vertex`, or sign in with `gcloud` instead |
 | `pypi.org/pypi/kunji/json` | At most once a day | Nothing about you (plain GET) | `kunji config set updates.check false` |
 | `openrouter.ai/api/v1/models` | At most once a day | Nothing about you (plain GET, public price list) | `kunji config set network.catalog false` |
 | `raw.githubusercontent.com/…/catalog/pricing.json` | At most once a day | Nothing about you | `kunji config set network.catalog false` |
 | Proxy | Only if you set `network.proxy` or the `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` environment variables (`NO_PROXY` lists exceptions; lower-case names work too) | The requests above, sent through your proxy, which can see the host names (and, for plain `http://` targets, more) | `kunji config unset network.proxy`, unset the environment variables, or set `NO_PROXY=*` |
 | kunji cloud check-in | **Only if you set `cloud.url`** | Random install id, kunji version, OS name, license key if you have one | `kunji config set cloud.checkin false` |
+
+**Google Vertex AI** (`vertex`) uses no API key. kunji either runs `gcloud auth print-access-token`
+on your machine (a local command; the token stays in memory) or signs in with the service account
+file you point it at, as in the table. The access token is kept in memory only, never written to
+disk, and sent as the `Authorization` header of your Vertex AI requests: to Google by default, or
+to the `providers.vertex.base_url` gateway if you set one (it must use `https://`). Nothing
+happens unless you set up or select the `vertex` provider.
 
 **The one-line installer** (`install.sh` / `install.ps1`) downloads
 [uv](https://docs.astral.sh/uv/) from `astral.sh`, and through uv, kunji from PyPI and — only

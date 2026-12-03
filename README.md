@@ -176,6 +176,7 @@ Free and local? Install [Ollama](https://ollama.com), then `kunji keys add ollam
 | `openai` | OpenAI | `OPENAI_API_KEY` |
 | `anthropic` | Anthropic | `ANTHROPIC_API_KEY` |
 | `gemini` | Google Gemini | `GEMINI_API_KEY` / `GOOGLE_API_KEY` |
+| `vertex` | Google Vertex AI | none (uses `gcloud` or a service account file) |
 | `groq` | Groq | `GROQ_API_KEY` |
 | `openrouter` | OpenRouter | `OPENROUTER_API_KEY` |
 | `deepseek` | DeepSeek | `DEEPSEEK_API_KEY` |
