@@ -94,6 +94,20 @@ jobs:
           kunji --version
           kunji providers
           kunji config path
+      - name: Example provider plugin
+        # Installs the example package so the real entry point mechanism is exercised.
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          KUNJI_HOME: ${{ runner.temp }}/kunji-plugin-home
+          KUNJI_EXAMPLE_KEY: not-a-real-key-123
+        run: |
+          python -m pip install -e examples/kunji-provider-example
+          if kunji providers | grep -q "Example plugin"; then echo "plugin loaded without allow"; exit 1; fi
+          kunji config set plugins.allow '["example"]'
+          kunji config set network.catalog false
+          kunji providers | grep "Example plugin"
+          kunji ask -m example:echo "hello plugin" | grep "hello plugin"
 
   build:
     needs: lint

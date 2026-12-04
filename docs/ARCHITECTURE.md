@@ -10,7 +10,9 @@ src/kunji/
 │   ├── base.py         ProviderSpec, Message (+ ImagePart), Usage, StreamEvent, ProviderError, SSE helper
 │   ├── openai_compat.py  Any OpenAI-compatible API (most providers, Ollama, custom)
 │   ├── anthropic.py    Anthropic Messages API
-│   └── registry.py     Built-in providers, custom servers, "provider:model" refs
+│   ├── plugins.py      Provider plugins: entry point discovery, allow-list, isolation
+│   └── registry.py     Built-in providers, custom servers, plugins, "provider:model" refs
+├── plugin_api.py       The stable, versioned names a provider plugin may import
 ├── keystore.py         OS keychain + env vars; mask() and redact()
 ├── config.py           TOML config, platform paths, atomic writes
 ├── catalog.py          Prices (your overrides → kunji catalog → OpenRouter), money format

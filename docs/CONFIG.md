@@ -51,6 +51,10 @@ name = "LM Studio"
 base_url = "http://localhost:1234/v1"
 needs_key = false
 
+[plugins]          # provider plugins from other packages, see WRITING_PLUGINS.md
+enabled = true     # false turns plugins off completely
+allow = []         # entry point names to load, e.g. ["bedrock"]; nothing loads until listed
+
 [pricing."openai:gpt-4o-mini"]  # your own price override, USD per 1M tokens
 input = 0.15
 output = 0.60
@@ -128,6 +132,13 @@ kunji config unset chat.system_prompt
 ## Custom OpenAI-compatible servers
 
 See [Custom providers](CUSTOM_PROVIDERS.md) for a short guide on adding LM Studio, vLLM, or any OpenAI-compatible server (URL, provider id, model reference, and API key).
+
+## Provider plugins
+
+Other packages can add providers (see [Write a provider plugin](WRITING_PLUGINS.md)). They are
+code that runs with your permissions, so none load until you list them:
+`kunji config set plugins.allow '["bedrock"]'`. `plugins.enabled = false` disables plugins
+entirely. `kunji providers` and `kunji doctor` show what is loaded.
 
 ## Environment variables
 

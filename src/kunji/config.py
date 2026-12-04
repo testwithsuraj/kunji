@@ -42,6 +42,7 @@ DEFAULTS: dict[str, Any] = {
     "cloud": {"url": "", "checkin": True},
     "providers": {},
     "custom_providers": {},
+    "plugins": {"enabled": True, "allow": []},
     "pricing": {},
     "context_limits": {},
     "aliases": {},
@@ -178,6 +179,15 @@ def validate_setting(key: str, value: Any) -> None:
         )
     if key == "display.motion" and not isinstance(value, bool):
         raise ConfigError(f"display.motion must be true or false (got {value!r}).")
+    if key == "plugins.enabled" and not isinstance(value, bool):
+        raise ConfigError(f"plugins.enabled must be true or false (got {value!r}).")
+    if key == "plugins.allow" and not (
+        isinstance(value, list) and all(isinstance(v, str) and v.strip() for v in value)
+    ):
+        raise ConfigError(
+            f"plugins.allow must be a list of plugin names (got {value!r}), "
+            """e.g. kunji config set plugins.allow '["bedrock"]'."""
+        )
     if key in TIMEOUT_KEYS and _positive_seconds(value) is None:
         raise ConfigError(
             f"{key} must be a positive number of seconds, at most {MAX_TIMEOUT_SECONDS:g} "

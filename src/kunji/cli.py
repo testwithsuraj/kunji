@@ -46,9 +46,18 @@ from kunji.providers import (
     ProviderError,
     expand_alias,
     make_provider,
+    plugins,
     resolve_ref,
 )
-from kunji.providers.registry import ProviderSpec, all_specs, get_spec, key_for, valid_provider_id
+from kunji.providers.plugins import FAILED, LOADED, NOT_ALLOWED, SKIPPED
+from kunji.providers.registry import (
+    ProviderSpec,
+    all_specs,
+    get_spec,
+    key_for,
+    plugin_infos,
+    valid_provider_id,
+)
 from kunji.ui import (
     Capped,
     Card,
@@ -893,6 +902,8 @@ def providers_list(ctx: typer.Context) -> None:
         )
         if spec.custom:
             kind = "custom"
+        elif spec.kind == "plugin":
+            kind = "plugin"
         key, _ = key_for(spec)
         state = "LOCAL" if not spec.needs_key else ("KEY SET" if key else "—")
         rows.append(
@@ -911,6 +922,11 @@ def providers_list(ctx: typer.Context) -> None:
             title="Providers",
         )
     )
+    waiting = [i.name for i in plugin_infos(cfg) if i.status == NOT_ALLOWED]
+    if waiting:
+        names = json.dumps(sorted(set(waiting) | set(plugins.allowed(cfg))))
+        hint(f"  Installed plugins not loaded: {', '.join(waiting)}. Plugins are code from other")
+        hint(f"  packages, so you choose which run: kunji config set plugins.allow '{names}'")
     hint("  Add a custom OpenAI-compatible server: kunji providers add <id> --base-url <url>")
 
 
@@ -1910,6 +1926,31 @@ def _private(text: str) -> str:
     return _IPV6.sub("<ip>", text)
 
 
+def add_plugin_check(cfg: Config, add: Callable[[DoctorCheck], None]) -> None:
+    """The Plugins row: each installed provider plugin and whether it loaded."""
+    if not plugins.enabled(cfg):
+        add(DoctorCheck("plugins", "Plugins: off", "ok", "plugins.enabled is false"))
+        return
+    infos = plugin_infos(cfg)
+    if not infos:
+        return
+    parts = []
+    for i in infos:
+        if i.status == LOADED:
+            parts.append(f"{i.label} loaded")
+        elif i.status == NOT_ALLOWED:
+            parts.append(f"{i.label} not allowed (kunji config set plugins.allow ...)")
+        else:
+            parts.append(f"{i.label} {i.status}: {i.reason}")
+    text = "; ".join(parts)
+    if any(i.status in (FAILED, SKIPPED) for i in infos):
+        add(
+            DoctorCheck("plugins", "Plugins", "warn", text, mark="warn", json_detail=_private(text))
+        )
+    else:
+        add(DoctorCheck("plugins", "Plugins", "ok", text, json_detail=_private(text)))
+
+
 @dataclass
 class DoctorCheck:
     name: str  # stable id used in JSON
@@ -2016,6 +2057,7 @@ def _doctor_checks(
                 "providers", "No providers yet", "warn", None, "run: kunji keys add", mark="warn"
             )
         )
+    add_plugin_check(cfg, add)
     if problem := cfg.proxy_problem():
         add(
             DoctorCheck(

@@ -72,11 +72,18 @@ def isolated(tmp_path, monkeypatch):
 
     monkeypatch.setattr(catalog, "_real_fetch_json", catalog._fetch_json, raising=False)
     monkeypatch.setattr(catalog, "_fetch_json", _no_network)
+    # Whatever provider plugins are installed in the developer's environment must not leak into
+    # tests: no entry points unless a test patches them in (see tests/test_plugins.py).
+    from kunji.providers import plugins
+
+    monkeypatch.setattr(plugins, "entry_points", lambda group=None: [])
+    plugins.reset_cache()
     backend = MemoryKeyring()
     previous = keyring.get_keyring()
     keyring.set_keyring(backend)
     yield backend
     keyring.set_keyring(previous)
+    plugins.reset_cache()
 
 
 @pytest.fixture

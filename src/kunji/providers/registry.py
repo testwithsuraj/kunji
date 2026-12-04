@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Iterator
+from typing import Any
 
 import httpx
 
 from kunji.config import Config
-from kunji.keystore import get_key
+from kunji.keystore import get_key, redact
+from kunji.providers import plugins
 from kunji.providers.anthropic import AnthropicProvider
 from kunji.providers.base import (
     Provider,
@@ -222,7 +225,7 @@ def valid_provider_id(value: str) -> bool:
     return bool(_ID_RE.fullmatch(value))
 
 
-def all_specs(cfg: Config) -> dict[str, ProviderSpec]:
+def _builtin_and_custom(cfg: Config) -> dict[str, ProviderSpec]:
     specs = dict(BUILTIN)
     for pid, entry in (cfg.get("custom_providers") or {}).items():
         if not isinstance(entry, dict) or not entry.get("base_url") or not valid_provider_id(pid):
@@ -235,6 +238,33 @@ def all_specs(cfg: Config) -> dict[str, ProviderSpec]:
             needs_key=bool(entry.get("needs_key", True)),
             custom=True,
         )
+    return specs
+
+
+def plugin_infos(cfg: Config) -> list[plugins.PluginInfo]:
+    """Installed provider plugins and their state. A plugin can never replace a built-in or
+    custom provider, or another plugin, and its id must be a valid provider id."""
+    taken = set(_builtin_and_custom(cfg))
+    out: list[plugins.PluginInfo] = []
+    for info in plugins.discover(cfg):
+        if info.status == plugins.LOADED and info.spec is not None:
+            pid = info.spec.id
+            if not isinstance(pid, str) or not valid_provider_id(pid):
+                info = plugins.skip(info, f"'{pid}' is not a valid provider id")
+            elif pid in taken:
+                info = plugins.skip(info, f"the id '{pid}' is already used by another provider")
+            else:
+                taken.add(pid)
+                plugins.register(info)
+        out.append(info)
+    return out
+
+
+def all_specs(cfg: Config) -> dict[str, ProviderSpec]:
+    specs = _builtin_and_custom(cfg)
+    for info in plugins.iter_loaded(plugin_infos(cfg)):
+        if info.spec is not None:
+            specs[info.spec.id] = info.spec
     # Allow overriding the base URL of built-ins (e.g. remote Ollama, proxies).
     for pid, entry in (cfg.get("providers") or {}).items():
         if pid in specs and isinstance(entry, dict) and entry.get("base_url"):
@@ -344,7 +374,69 @@ def make_provider(
                 f"No API key found for {spec.name}.",
                 hint=f"Add one with: kunji keys add {spec.id}",
             )
-    cls = AnthropicProvider if spec.kind == "anthropic" else OpenAICompatProvider
     timeout = timeout_from_config(cfg) if cfg is not None else None
     proxy = cfg.proxy if cfg is not None else None
+    if spec.kind == plugins.PLUGIN_KIND:
+        return _make_plugin_provider(spec, api_key, transport, timeout, proxy)
+    cls = AnthropicProvider if spec.kind == "anthropic" else OpenAICompatProvider
     return cls(spec, api_key, transport=transport, timeout=timeout, proxy=proxy)
+
+
+def _make_plugin_provider(
+    spec: ProviderSpec,
+    api_key: str | None,
+    transport: httpx.BaseTransport | None,
+    timeout: httpx.Timeout | None,
+    proxy: str | None,
+) -> Provider:
+    cls = plugins.loaded_class(spec.id)
+    if cls is None:
+        raise ProviderError(
+            f"The plugin for {spec.name} is not loaded.",
+            hint="See which plugins are loaded with: kunji doctor",
+        )
+    try:
+        provider = cls(spec, api_key, transport=transport, timeout=timeout, proxy=proxy)
+    except ProviderError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - plugin code
+        raise _crashed(spec, exc, api_key) from exc
+    # Whatever a plugin raises besides ProviderError becomes a ProviderError, so retry,
+    # fallback and the chat screen handle it like any other provider failure.
+    guarded = (("list_models", _guard_call), ("stream", _guard_stream))
+    for name, wrap in guarded:
+        setattr(provider, name, wrap(spec, api_key, getattr(provider, name)))
+    return provider
+
+
+def _crashed(spec: ProviderSpec, exc: Exception, api_key: str | None) -> ProviderError:
+    # Redact before truncating, so a key cut by the limit cannot leave a partial copy behind.
+    detail = redact(" ".join(str(exc).split()), api_key)[:300] or type(exc).__name__
+    return ProviderError(
+        f"{spec.name} plugin crashed: {detail}",
+        hint="Update or remove the plugin, or stop loading it: kunji config unset plugins.allow",
+    )
+
+
+def _guard_call(spec: ProviderSpec, api_key: str | None, fn: Callable[..., Any]) -> Any:
+    def run(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return fn(*args, **kwargs)
+        except ProviderError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - plugin code
+            raise _crashed(spec, exc, api_key) from exc
+
+    return run
+
+
+def _guard_stream(spec: ProviderSpec, api_key: str | None, fn: Callable[..., Any]) -> Any:
+    def run(*args: Any, **kwargs: Any) -> Iterator[Any]:
+        try:
+            yield from fn(*args, **kwargs)
+        except ProviderError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - plugin code
+            raise _crashed(spec, exc, api_key) from exc
+
+    return run

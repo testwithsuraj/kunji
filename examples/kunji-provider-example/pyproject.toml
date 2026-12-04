@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kunji-provider-example"
+version = "0.1.0"
+description = "Example kunji provider plugin. Echoes your message back, offline."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["kunji", "httpx>=0.27"]
+
+# This is what makes kunji find the plugin. The name on the left is what users put in
+# `plugins.allow`. The value points at a function that returns a ProviderPlugin.
+[project.entry-points."kunji.providers"]
+example = "kunji_provider_example:plugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kunji_provider_example"]
