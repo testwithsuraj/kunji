@@ -26,6 +26,7 @@ class TurnResult:
     cost_usd: float | None
     elapsed: float
     interrupted: bool = False
+    saved_usd: float | None = None  # what prompt caching saved against full-price input
 
     @property
     def ref(self) -> str:
@@ -101,6 +102,13 @@ def stream_turn(
         usage.cached_tokens,
         usage.cache_write_tokens,
     )
+    saved = None
+    if cost is not None and usage.cached_tokens > 0:
+        full = catalog.cost(
+            spec.id, model, spec.openrouter_prefix, usage.input_tokens, usage.output_tokens
+        )
+        if full is not None and full > cost:
+            saved = full - cost
     if record and (text or usage.input_tokens):
         ledger.record(
             spec.id,
@@ -113,7 +121,9 @@ def stream_turn(
             cache_write_tokens=usage.cache_write_tokens,
             reasoning_tokens=usage.reasoning_tokens,
         )
-    return TurnResult(spec, model, text, usage, cost, time.monotonic() - started, interrupted)
+    return TurnResult(
+        spec, model, text, usage, cost, time.monotonic() - started, interrupted, saved
+    )
 
 
 def _no_vision(spec: ProviderSpec, model: str) -> ProviderError:

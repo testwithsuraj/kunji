@@ -86,7 +86,7 @@ def test_anthropic_stream():
         assert request.headers["x-api-key"] == "sk-ant-abcdefghijkl"
         assert request.headers["anthropic-version"]
         body = json.loads(request.content)
-        assert body["system"] == "sys"
+        assert body["system"][0]["text"] == "sys"
         return httpx.Response(200, content=events_body)
 
     p = make_provider(

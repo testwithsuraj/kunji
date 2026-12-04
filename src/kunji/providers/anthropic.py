@@ -25,7 +25,12 @@ def _count(usage: dict[str, Any], start: dict[str, Any], name: str) -> int:
     return token_count(usage.get(name) or start.get(name))
 
 
+CACHE_CONTROL = {"type": "ephemeral"}
+
+
 class AnthropicProvider(Provider):
+    prompt_cache = True  # mark cache breakpoints (providers.anthropic.prompt_cache)
+
     def _headers(self) -> dict[str, str]:
         return {
             "x-api-key": self.api_key or "",
@@ -62,6 +67,14 @@ class AnthropicProvider(Provider):
             blocks.append({"type": "text", "text": text})
         return blocks
 
+    @staticmethod
+    def _mark(content: str | list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Content as blocks, with a cache breakpoint on the last one."""
+        blocks = [{"type": "text", "text": content}] if isinstance(content, str) else content
+        if not blocks:
+            return blocks
+        return [*blocks[:-1], {**blocks[-1], "cache_control": CACHE_CONTROL}]
+
     def stream(
         self,
         model: str,
@@ -76,7 +89,17 @@ class AnthropicProvider(Provider):
             "stream": True,
         }
         if system:
-            body["system"] = system
+            body["system"] = (
+                [{"type": "text", "text": system, "cache_control": CACHE_CONTROL}]
+                if self.prompt_cache
+                else system
+            )
+        if self.prompt_cache and len(messages) > 1:
+            # The last message before the new one is stable: the next turn repeats it unchanged.
+            # An empty one cannot carry a breakpoint (the API rejects empty text blocks).
+            stable = body["messages"][-2]
+            if stable["content"]:
+                stable["content"] = self._mark(stable["content"])
         try:
             with self.client.stream(
                 "POST", self._url("/v1/messages"), json=body, headers=self._headers()

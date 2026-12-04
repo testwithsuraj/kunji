@@ -89,6 +89,10 @@ def meta_line(result: TurnResult, cfg: Config) -> Text:
         fmt_money(cfg, result.cost_usd),
         f"{result.elapsed:.1f}s",
     ]
+    if result.usage.cached_tokens > 0 and not result.usage.estimated:
+        parts[1] += " " + t("chat.meta.cached", count=f"{result.usage.cached_tokens:,}")
+    if result.saved_usd:
+        parts.insert(2, t("chat.meta.saved", amount=fmt_money(cfg, result.saved_usd)))
     if result.interrupted:
         parts.append("stopped")
     return Text("  " + " · ".join(parts), style="k.dim")

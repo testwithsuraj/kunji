@@ -42,6 +42,9 @@ connect_timeout = 10      # seconds to wait for a connection to open
 url = ""                  # kunji cloud (empty = off)
 checkin = true
 
+[providers.anthropic]
+prompt_cache = true       # mark the system prompt and the last earlier message for Anthropic's prompt cache
+
 [providers.openai]        # written by `kunji keys add`
 default_model = "gpt-4o-mini"
 added = "2026-11-02T17:00:00+00:00"

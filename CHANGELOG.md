@@ -15,6 +15,11 @@ All notable changes are listed here. The format follows
   from the configuration docs.
 
 ### Added
+- **Anthropic prompt caching.** Claude requests now mark the system prompt and the last earlier
+  message with `cache_control: {"type": "ephemeral"}`, so long chats pay the cheaper cached rate
+  for the repeated part. The line under each answer shows it, for example
+  `12,400 in (9,800 cached) · saved $0.03`. Turn it off with
+  `kunji config set providers.anthropic.prompt_cache false`.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off
