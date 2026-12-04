@@ -15,6 +15,13 @@ All notable changes are listed here. The format follows
   from the configuration docs.
 
 ### Added
+- **Signed releases.** The release workflow now makes build provenance attestations for every
+  release file (binaries, sdist, wheel, installers and `SHA256SUMS.txt`), signs `SHA256SUMS.txt`
+  with cosign (keyless, `SHA256SUMS.txt.sigstore.json`) and publishes to PyPI with PEP 740
+  attestations. Check a download with `gh attestation verify kunji-linux-x64 --repo
+  testwithsuraj/kunji --signer-workflow testwithsuraj/kunji/.github/workflows/release.yml`; see
+  `SECURITY.md`. Also fixes a duplicate `needs` key that made
+  `release.yml` invalid.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

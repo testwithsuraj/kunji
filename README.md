@@ -118,7 +118,8 @@ opened because the developer cannot be verified"). Download only from the offici
 [GitHub release page](https://github.com/testwithsuraj/kunji/releases/latest), and first check
 the file against `SHA256SUMS.txt` from the same release: run `shasum -a 256 kunji-macos-arm64`
 and compare the result with the matching line (or run
-`shasum -a 256 -c SHA256SUMS.txt --ignore-missing` in the folder with both files). Only if it
+`shasum -a 256 -c SHA256SUMS.txt --ignore-missing` in the folder with both files). To also prove the file was built by this repository's release workflow, run
+`gh attestation verify kunji-macos-arm64 --repo testwithsuraj/kunji --signer-workflow testwithsuraj/kunji/.github/workflows/release.yml` (see [SECURITY.md](SECURITY.md#verifying-a-release)). Only if it
 matches, either right-click the file in Finder and choose **Open**, or run
 `xattr -d com.apple.quarantine kunji-macos-arm64` and then `chmod +x kunji-macos-arm64`. The installer above is not affected.
 

@@ -187,4 +187,8 @@
         Write-Host "(In Command Prompt or other open terminals, open a new window first.)"
     }
     Write-Host "Update later with: kunji upgrade"
+    Write-Host ""
+    Write-Host "Note: this installs kunji from PyPI, which carries signed build attestations (PEP 740)."
+    Write-Host "Single-file downloads can be checked with: gh attestation verify <file> --repo testwithsuraj/kunji --signer-workflow testwithsuraj/kunji/.github/workflows/release.yml"
+    Write-Host "(see SECURITY.md). The installer itself does not check attestations, so it never needs gh."
 }

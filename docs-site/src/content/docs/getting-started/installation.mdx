@@ -145,7 +145,19 @@ open it, check it against `SHA256SUMS.txt` from the same release: run
 `shasum -a 256 kunji-macos-arm64` and compare the result with the matching line, or run
 `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` in the folder with both files.
 
-Only if the checksum matches, do one of these once:
+The checksum only catches a corrupted download. To prove the file was built by this
+repository's release workflow, verify its attestation with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify kunji-macos-arm64 --repo testwithsuraj/kunji \
+  --signer-workflow testwithsuraj/kunji/.github/workflows/release.yml
+```
+
+The same works for `kunji-linux-x64`, `kunji-linux-arm64` and `kunji-windows-x64.exe`. The
+[security policy](https://github.com/testwithsuraj/kunji/blob/main/SECURITY.md#verifying-a-release)
+also shows how to check the cosign signature of `SHA256SUMS.txt`.
+
+Only if the checks pass, do one of these once:
 
 - In Finder, right-click the file, choose **Open**, then **Open** again.
 - Or in Terminal, remove the quarantine flag: `xattr -d com.apple.quarantine kunji-macos-arm64`.

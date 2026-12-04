@@ -12,6 +12,36 @@ Include what you found, how to reproduce it, and the impact you expect. You'll g
 acknowledgement within 3 days and a status update within 7 days. Please give us a reasonable
 time to release a fix before disclosing publicly; we're happy to credit you.
 
+## Verifying a release
+
+Every file on a [GitHub release](https://github.com/testwithsuraj/kunji/releases) (the
+single-file binaries, the sdist and wheel, the installers and `SHA256SUMS.txt`) has a signed
+build provenance attestation made by the release workflow. `SHA256SUMS.txt` alone only catches
+a corrupted download, because it comes from the same place as the file. An attestation proves the
+file was built by the `release.yml` workflow of this repository.
+
+With the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify kunji-linux-x64 --repo testwithsuraj/kunji \
+  --signer-workflow testwithsuraj/kunji/.github/workflows/release.yml
+```
+
+`SHA256SUMS.txt` is also signed with [cosign](https://github.com/sigstore/cosign) (keyless).
+Download `SHA256SUMS.txt` and `SHA256SUMS.txt.sigstore.json`, then run:
+
+```bash
+cosign verify-blob SHA256SUMS.txt --bundle SHA256SUMS.txt.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/testwithsuraj/kunji/\.github/workflows/release\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+```
+
+Releases on PyPI are published with Trusted Publishing and
+[PEP 740](https://peps.python.org/pep-0740/) attestations; the attestation is shown on each
+file's page on pypi.org. The `install.sh` and `install.ps1` installers install from PyPI and do
+not check attestations themselves, so they never need `gh` or `cosign`.
+
 ## Supported versions
 
 Only the latest minor release receives security fixes.
