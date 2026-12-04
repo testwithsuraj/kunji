@@ -26,6 +26,8 @@ DEFAULTS: dict[str, Any] = {
         "max_tokens": 4096,
         "history": True,
         "keep_days": 0,
+        "reasoning": "off",
+        "save_thinking": False,
         "project_file": True,
     },
     "display": {
@@ -176,6 +178,12 @@ def validate_setting(key: str, value: Any) -> None:
             f"chat.keep_days must be a whole number of days, 0 or more (got {value!r}). "
             "Use 0 to turn automatic pruning off."
         )
+    if key == "chat.reasoning" and value not in ("off", "low", "medium", "high"):
+        raise ConfigError(
+            f'chat.reasoning must be "off", "low", "medium" or "high" (got {value!r}).'
+        )
+    if key == "chat.save_thinking" and not isinstance(value, bool):
+        raise ConfigError(f"chat.save_thinking must be true or false (got {value!r}).")
     if key == "display.motion" and not isinstance(value, bool):
         raise ConfigError(f"display.motion must be true or false (got {value!r}).")
     if key in TIMEOUT_KEYS and _positive_seconds(value) is None:

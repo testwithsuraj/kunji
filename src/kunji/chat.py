@@ -40,7 +40,7 @@ from kunji.providers import (
     make_provider,
     resolve_ref,
 )
-from kunji.providers.base import IMAGE_TOKEN_ESTIMATE, estimate_tokens
+from kunji.providers.base import IMAGE_TOKEN_ESTIMATE, REASONING_LEVELS, estimate_tokens
 from kunji.providers.registry import all_specs, key_for
 from kunji.ui import (
     Capped,
@@ -56,6 +56,7 @@ from kunji.ui import (
     keys_line,
     status_text,
     success,
+    thought_summary,
     warn,
 )
 from kunji.ui.input import PROMPT_MESSAGE, SLASH_COMMANDS, chat_prompt
@@ -100,6 +101,11 @@ def saved_images(saved: dict) -> list[ImagePart]:
     if not isinstance(refs, list):
         return []
     return [part for part in map(ImagePart.from_ref, refs) if part is not None]
+
+
+def thinking_tokens(result: TurnResult) -> int:
+    """Tokens spent on reasoning: the provider's count, else a guess from the text received."""
+    return result.usage.reasoning_tokens or estimate_tokens(result.thinking)
 
 
 def fmt_tokens(count: int) -> str:
@@ -276,6 +282,7 @@ class ChatSession:
         self.pending: list[attachments.Attachment] = []
         self.no_history = no_history
         self.save_history = not no_history and bool(cfg.get("chat.history", True))
+        self.reasoning = str(cfg.get("chat.reasoning", "off"))  # /think changes it for this chat
         self.session_cost = 0.0
         self.unpriced = 0
         self.turns = 0
@@ -603,15 +610,20 @@ class ChatSession:
             self.record.title = history.make_title(
                 title or (text if text.strip() else f"Files: {names}")
             )
+        if result.thinking:
+            self.console.print(thought_summary(result.thinking_seconds, thinking_tokens(result)))
         if result.text:
-            self.messages.append(Message("assistant", result.text, answer_meta(result)))
+            meta = answer_meta(result)
+            if result.thinking and self.cfg.get("chat.save_thinking", False) is True:
+                meta["thinking"] = result.thinking
+            self.messages.append(Message("assistant", result.text, meta, thinking=result.thinking))
             self.console.print(Capped(answer(result.text)))
             self.save()
         if result.usage.estimated or not result.usage.input_tokens:
             self.known_tokens = None
         else:
             # Reasoning tokens are billed as output but are not kept in the history.
-            kept = result.usage.output_tokens - result.usage.reasoning_tokens
+            kept = result.usage.output_tokens - thinking_tokens(result)
             self.known_tokens = min(
                 result.usage.input_tokens + (max(0, kept) if result.text else 0), MAX_TOKENS
             )
@@ -646,6 +658,8 @@ class ChatSession:
                         on_text=lambda t, v=view: setattr(v, "text", v.text + t),
                         catalog=self.catalog,
                         on_wait=lambda n, v=view: setattr(v, "countdown", n or None),
+                        on_thinking=lambda s, v=view: setattr(v, "thinking", v.thinking + s),
+                        reasoning=self.reasoning,
                     )
                 return result
             except ProviderError as exc:
@@ -711,6 +725,8 @@ class ChatSession:
         "/file": "cmd_file",
         "/history": "cmd_history",
         "/prompts": "cmd_prompts",
+        "/think": "cmd_think",
+        "/thoughts": "cmd_thoughts",
     }
     EXIT_COMMANDS: tuple[str, ...] = ("/exit", "/quit", "/q")
 
@@ -1016,6 +1032,32 @@ class ChatSession:
                 return
 
         hint("  No response to copy yet.")
+
+    def cmd_think(self, arg: str) -> None:
+        level = arg.strip().lower()
+        if not level:
+            hint("  " + t("chat.think.current", level=self.reasoning))
+            hint("  " + t("chat.think.usage"))
+            return
+        if level not in REASONING_LEVELS:
+            error(t("chat.think.unknown", level=arg.strip()), t("chat.think.usage"))
+            return
+        self.reasoning = level
+        success(t("chat.think.set", level=level))
+
+    def cmd_thoughts(self, _: str) -> None:
+        for message in reversed(self.messages):
+            if message.role != "assistant":
+                continue
+            thinking = message.thinking or str((message.meta or {}).get("thinking") or "")
+            if not thinking:
+                hint("  " + t("chat.thoughts.none"))
+                return
+            self.console.print(Text("  " + t("chat.thoughts.title"), style="k.dim"))
+            self.console.print(Capped(Text(thinking, style="k.dim")))
+            self.console.print()
+            return
+        hint("  " + t("chat.thoughts.none"))
 
     def cmd_clear(self, _: str) -> None:
         self.messages.clear()

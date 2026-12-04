@@ -5,6 +5,14 @@ in every translation too. `python scripts/check_i18n.py` verifies all of this.
 """
 
 MESSAGES: dict[str, str] = {
+    # Chat: reasoning
+    "chat.thinking.summary": "Thought for {time} · {tokens} tokens",
+    "chat.think.current": "Reasoning is {level} for this chat.",
+    "chat.think.usage": "Usage: /think off|low|medium|high",
+    "chat.think.unknown": "Unknown reasoning level: {level}",
+    "chat.think.set": "Reasoning set to {level} for this chat",
+    "chat.thoughts.none": "No reasoning to show for the last answer.",
+    "chat.thoughts.title": "Reasoning for the last answer:",
     # Shared by every picker
     "picker.hint": "(↑/↓ enter · ctrl+c back)",
     # Home menu: header

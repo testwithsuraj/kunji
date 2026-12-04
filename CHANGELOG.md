@@ -7,6 +7,13 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Reasoning effort and visible thinking.** `chat.reasoning` (`off`, `low`, `medium`, `high`) and
+  `/think <level>` in chat set how hard a reasoning model thinks: Anthropic gets a
+  `thinking.budget_tokens` (and a larger `max_tokens`, as the API requires), OpenAI-compatible
+  providers get `reasoning_effort`. While the model thinks, a dim lane shows the last three lines
+  of its reasoning, then it collapses to `Thought for 12.0s · 1.8k tokens`. `/thoughts` prints
+  the full reasoning of the last answer. Reasoning is not saved to history unless
+  `chat.save_thinking` is `true`. Works from 40 to 200 columns; English and Hindi text.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

@@ -401,6 +401,6 @@ def test_layout_fits_every_width(columns: int, theme: str) -> None:
 
 @pytest.mark.parametrize("columns", [40, 80])
 def test_short_terminal_scrolls_to_the_focused_field(columns: int) -> None:
-    _, lines, _ = drive(settings_form, DOWN * 7, columns, rows=14)
+    _, lines, _ = drive(settings_form, DOWN * (len(settings_schema.SETTINGS) - 1), columns, rows=14)
     screen = "\n".join(lines)
     assert "Price list" in screen and "Save" in screen

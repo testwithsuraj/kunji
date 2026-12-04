@@ -109,6 +109,9 @@ Kunji needs to know how much a model costs to track your budgets and display liv
 
 *Note: All prices in the config and catalog are represented in **USD per 1 million tokens**, regardless of the display currency you choose.*
 
+### Reasoning
+`chat.reasoning` is `off` (default), `low`, `medium` or `high`. For Anthropic models it turns on extended thinking with a budget of 2,048, 8,192 or 16,384 tokens (kunji raises `max_tokens` so the answer still fits, and sends no temperature). For OpenAI-compatible providers it sends `reasoning_effort`. Use it only with models that support reasoning. `/think <level>` changes it for one chat. The model's reasoning is shown while it thinks and with `/thoughts`, but is not saved in your chat history unless you run `kunji config set chat.save_thinking true`.
+
 ### Context window warning
 `kunji chat` warns once when a conversation reaches 75% of the model's context window, for example `! This chat is ~150k tokens; claude-sonnet-4-5's limit is ~200k. /new starts fresh.` It then suggests `/new` or a model with a bigger window. Kunji adds the last answer's real input and output token counts to an estimate for the messages added since. If the provider gave no token count, it estimates from the history. Window sizes come from OpenRouter's public model list, cached with the prices for 24 hours (no extra request). A size in `[context_limits]` overrides that list. When no size is known, for example a local model, there is no warning. `/new` resets the warning.
 

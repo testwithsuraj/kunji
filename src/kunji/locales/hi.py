@@ -8,6 +8,13 @@ Draft: needs a review by a native speaker before it is relied on.
 """
 
 MESSAGES: dict[str, str] = {
+    "chat.thinking.summary": "{time} सोचा · {tokens} tokens",
+    "chat.think.current": "इस चैट के लिए reasoning {level} है।",
+    "chat.think.usage": "उपयोग: /think off|low|medium|high",
+    "chat.think.unknown": "अज्ञात reasoning स्तर: {level}",
+    "chat.think.set": "इस चैट के लिए reasoning {level} किया गया",
+    "chat.thoughts.none": "पिछले उत्तर के लिए दिखाने को कोई reasoning नहीं है।",
+    "chat.thoughts.title": "पिछले उत्तर की reasoning:",
     "picker.hint": "(↑/↓ enter · ctrl+c वापस)",
     "home.tagline": "आपकी keys · हर मॉडल · एक टर्मिनल",
     "home.header.default_model": "डिफ़ॉल्ट मॉडल",

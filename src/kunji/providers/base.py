@@ -100,6 +100,9 @@ class Message:
     # Images sent with this message. `content` stays the plain text, so code and saved chats
     # that only know about text keep working.
     images: list[ImagePart] = field(default_factory=list)
+    # The model's reasoning for this answer. Kept in memory for /thoughts, never sent back, and
+    # only saved with the chat when chat.save_thinking is on.
+    thinking: str = field(default="", compare=False, repr=False)
 
     def sent_images(self) -> list[ImagePart]:
         return [i for i in self.images if i.sendable]
@@ -142,6 +145,7 @@ class Usage:
 class StreamEvent:
     text: str | None = None
     usage: Usage | None = None
+    thinking: str | None = None  # a piece of the model's reasoning, not part of the answer
 
 
 @dataclass
@@ -187,6 +191,11 @@ def estimate_tokens(text: str) -> int:
     return max(1, len(text) // 4) if text else 0
 
 
+REASONING_LEVELS = ("off", "low", "medium", "high")
+# Tokens the model may spend thinking, per level, for providers that take a budget (Anthropic).
+THINKING_BUDGETS = {"low": 2048, "medium": 8192, "high": 16384}
+
+
 class Provider(ABC):
     def __init__(
         self,
@@ -226,6 +235,7 @@ class Provider(ABC):
         messages: list[Message],
         system: str = "",
         max_tokens: int = 4096,
+        reasoning: str = "off",
     ) -> Iterator[StreamEvent]: ...
 
     # Helpers -----------------------------------------------------------------

@@ -17,6 +17,7 @@ from kunji.ui.components import (
     set_max_width,
     status_text,
     success,
+    thought_summary,
     warn,
 )
 from kunji.ui.theme import get_console, get_err_console, set_console
@@ -30,6 +31,7 @@ __all__ = [
     "Steps",
     "Strip",
     "StreamView",
+    "thought_summary",
     "answer",
     "chip",
     "error",

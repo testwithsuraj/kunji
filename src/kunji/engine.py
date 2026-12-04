@@ -26,6 +26,8 @@ class TurnResult:
     cost_usd: float | None
     elapsed: float
     interrupted: bool = False
+    thinking: str = ""
+    thinking_seconds: float = 0.0
 
     @property
     def ref(self) -> str:
@@ -43,6 +45,8 @@ def stream_turn(
     transport: httpx.BaseTransport | None = None,
     record: bool = True,
     on_wait: Callable[[int], None] | None = None,
+    on_thinking: Callable[[str], None] | None = None,
+    reasoning: str | None = None,
 ) -> TurnResult:
     """Run one turn. With `on_wait`, a 429 that carries a short Retry-After is waited out
     (calling `on_wait(seconds_left)` every second) and the same request is retried once."""
@@ -53,6 +57,11 @@ def stream_turn(
     max_tokens = int(cfg.get("chat.max_tokens", 4096) or 4096)
     started = time.monotonic()
     parts: list[str] = []
+    thoughts: list[str] = []
+    think_start: float | None = None
+    think_end: float | None = None
+    level = reasoning if reasoning is not None else cfg.get("chat.reasoning", "off")
+    level = level if level in ("low", "medium", "high") else "off"
     usage: Usage | None = None
     interrupted = False
     max_wait = _max_retry_wait(cfg) if on_wait else 0.0
@@ -60,8 +69,18 @@ def stream_turn(
     with make_provider(spec, transport=transport, cfg=cfg) as provider:
         while True:
             try:
-                for event in provider.stream(model, messages, system=system, max_tokens=max_tokens):
+                for event in provider.stream(
+                    model, messages, system=system, max_tokens=max_tokens, reasoning=level
+                ):
+                    if event.thinking:
+                        if think_start is None:
+                            think_start = time.monotonic()
+                        thoughts.append(event.thinking)
+                        if on_thinking:
+                            on_thinking(event.thinking)
                     if event.text:
+                        if think_start is not None and think_end is None:
+                            think_end = time.monotonic()
                         parts.append(event.text)
                         if on_text:
                             on_text(event.text)
@@ -89,9 +108,19 @@ def stream_turn(
                 interrupted = True
             break
     text = "".join(parts)
+    thinking = "".join(thoughts)
+    thinking_seconds = 0.0
+    if think_start is not None:
+        thinking_seconds = (think_end or time.monotonic()) - think_start
     if usage is None or usage.total == 0:
         guess = estimate_tokens(system) + sum(m.estimated_tokens() for m in messages)
-        usage = Usage(guess, estimate_tokens(text), estimated=True)
+        thought_tokens = estimate_tokens(thinking)
+        usage = Usage(
+            guess,
+            estimate_tokens(text) + thought_tokens,
+            estimated=True,
+            reasoning_tokens=thought_tokens,
+        )
     cost = catalog.cost(
         spec.id,
         model,
@@ -113,7 +142,17 @@ def stream_turn(
             cache_write_tokens=usage.cache_write_tokens,
             reasoning_tokens=usage.reasoning_tokens,
         )
-    return TurnResult(spec, model, text, usage, cost, time.monotonic() - started, interrupted)
+    return TurnResult(
+        spec,
+        model,
+        text,
+        usage,
+        cost,
+        time.monotonic() - started,
+        interrupted,
+        thinking,
+        thinking_seconds,
+    )
 
 
 def _no_vision(spec: ProviderSpec, model: str) -> ProviderError:

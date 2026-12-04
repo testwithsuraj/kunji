@@ -159,6 +159,7 @@ Free and local? Install [Ollama](https://ollama.com), then `kunji keys add ollam
 | `@name text` | Use a saved prompt, e.g. `@explain this error` |
 | `/prompts` · `/history` | List saved prompts · recent chats |
 | `/system …` | Set the system prompt |
+| `/think off\|low\|medium\|high` · `/thoughts` | Set reasoning effort for this chat · show the reasoning behind the last answer |
 | `/retry [provider:model]` · `/new` / `/clear` · `/save [file]` | Regenerate (optionally with another model, once) · new conversation · export markdown |
 | `/edit` | Edit your last message in `$VISUAL` / `$EDITOR` and resend it |
 | `/undo` | Remove your last question and its answer (repeat to go back further); spent cost is not refunded |

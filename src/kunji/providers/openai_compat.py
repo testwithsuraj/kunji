@@ -69,12 +69,15 @@ class OpenAICompatProvider(Provider):
         system: str,
         max_tokens: int,
         include_usage: bool,
+        reasoning: str = "off",
     ) -> dict[str, Any]:
         msgs: list[dict[str, Any]] = [{"role": "system", "content": system}] if system else []
         msgs += [{"role": m.role, "content": self._content(m)} for m in messages]
         body: dict[str, Any] = {"model": model, "messages": msgs, "stream": True}
         # OpenAI's newer models require max_completion_tokens; others use max_tokens.
         body["max_completion_tokens" if self.spec.id == "openai" else "max_tokens"] = max_tokens
+        if reasoning in ("low", "medium", "high"):
+            body["reasoning_effort"] = reasoning
         if include_usage:
             body["stream_options"] = {"include_usage": True}
         return body
@@ -85,10 +88,11 @@ class OpenAICompatProvider(Provider):
         messages: list[Message],
         system: str = "",
         max_tokens: int = 4096,
+        reasoning: str = "off",
     ) -> Iterator[StreamEvent]:
         include_usage = True
         for _attempt in range(2):
-            body = self._body(model, messages, system, max_tokens, include_usage)
+            body = self._body(model, messages, system, max_tokens, include_usage, reasoning)
             try:
                 with self.client.stream(
                     "POST", self._url("/chat/completions"), json=body, headers=self._headers()
@@ -120,6 +124,10 @@ class OpenAICompatProvider(Provider):
                 raise ProviderError(f"{self.spec.name}: {msg}")
             for choice in obj.get("choices") or []:
                 delta = choice.get("delta") or {}
+                # DeepSeek, Qwen and others send `reasoning_content`; OpenRouter sends `reasoning`.
+                thought = delta.get("reasoning_content") or delta.get("reasoning")
+                if thought and isinstance(thought, str):
+                    yield StreamEvent(thinking=thought)
                 text = delta.get("content")
                 if text:
                     yield StreamEvent(text=text)

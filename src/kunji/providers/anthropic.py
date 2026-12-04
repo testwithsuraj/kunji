@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 from kunji.providers.base import (
+    THINKING_BUDGETS,
     Message,
     Provider,
     ProviderError,
@@ -68,13 +69,20 @@ class AnthropicProvider(Provider):
         messages: list[Message],
         system: str = "",
         max_tokens: int = 4096,
+        reasoning: str = "off",
     ) -> Iterator[StreamEvent]:
+        budget = THINKING_BUDGETS.get(reasoning, 0)
+        if budget:
+            # max_tokens must exceed the thinking budget, so keep room for the answer on top.
+            max_tokens = max_tokens + budget if max_tokens <= budget else max_tokens
         body: dict[str, Any] = {
             "model": model,
             "max_tokens": max_tokens,
             "messages": [{"role": m.role, "content": self._content(m)} for m in messages],
             "stream": True,
         }
+        if budget:
+            body["thinking"] = {"type": "enabled", "budget_tokens": budget}  # no temperature
         if system:
             body["system"] = system
         try:
@@ -101,6 +109,8 @@ class AnthropicProvider(Provider):
                 delta = obj.get("delta") or {}
                 if delta.get("type") == "text_delta" and delta.get("text"):
                     yield StreamEvent(text=delta["text"])
+                elif delta.get("type") == "thinking_delta" and delta.get("thinking"):
+                    yield StreamEvent(thinking=delta["thinking"])
             elif kind == "message_delta":
                 # message_start carries the input counts; message_delta usage is cumulative
                 # and may repeat them, so prefer its values when present.

@@ -1852,7 +1852,8 @@ def config_set(key: str = typer.Argument(...), value: str = typer.Argument(...))
         error(f"Unknown setting '{root}'.", "Known: " + ", ".join(sorted(DEFAULTS)))
         raise typer.Exit(2)
     cfg = load_config()
-    parsed = value if root == "default_model" or key.startswith("aliases.") else coerce(value)
+    keep_text = root == "default_model" or key.startswith("aliases.") or key == "chat.reasoning"
+    parsed = value if keep_text else coerce(value)
     try:
         validate_setting(key, parsed)
     except ConfigError as exc:

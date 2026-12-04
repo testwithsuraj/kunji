@@ -85,6 +85,23 @@ SETTINGS: tuple[Setting, ...] = (
         )
     ),
     Setting(Field("chat.history", "Save chats", "bool", "Keep a copy of every chat on disk.")),
+    Setting(
+        Field(
+            "chat.reasoning",
+            "Reasoning",
+            "choice",
+            "How hard reasoning models think (off, low, medium, high). /think changes it per chat.",
+            choices=("off", "low", "medium", "high"),
+        )
+    ),
+    Setting(
+        Field(
+            "chat.save_thinking",
+            "Save reasoning",
+            "bool",
+            "Keep the model's reasoning in saved chats. Off by default.",
+        )
+    ),
     _text(
         "chat.keep_days",
         "Delete chats after",

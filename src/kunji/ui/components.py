@@ -35,6 +35,7 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
+from kunji.i18n import t
 from kunji.ui.theme import get_console, get_err_console, palette
 
 DEFAULT_MAX_WIDTH = 100
@@ -464,6 +465,7 @@ class StreamView:
         self.motion = motion  # display.motion; False keeps the label still
         self.clock = clock
         self.text = ""
+        self.thinking = ""  # the model's reasoning so far; shown until the answer starts
         self.label = label
         self.countdown: int | None = None  # seconds left while waiting out a rate limit
         self.started = clock()
@@ -500,8 +502,44 @@ class StreamView:
                 line = Text.assemble(word, ("   ctrl+c to stop", "k.dim"))
             grid.add_row(self.spinner, line)
             yield grid
+            if self.thinking and self.countdown is None:
+                yield ThinkingLane(self.thinking)
             return
         yield Tail(Capped(self._answer.update(self.text)))
+
+
+THINKING_LANE_LINES = 3
+
+
+def wrap_lines(console: Console, text: str, width: int) -> list[str]:
+    """`text` cut into lines of at most `width` cells (words wrap, long words are folded)."""
+    out: list[str] = []
+    for raw in text.splitlines() or [""]:
+        line = Text(raw)
+        out.extend(part.plain for part in line.wrap(console, max(1, width), tab_size=4))
+    return out
+
+
+class ThinkingLane:
+    """The last few lines of the model's reasoning, dim, while it is still thinking."""
+
+    def __init__(self, text: str, lines: int = THINKING_LANE_LINES):
+        self.text = text
+        self.lines = lines
+
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        width = max(1, min(options.max_width, _max_width) - 2)
+        shown = [ln for ln in wrap_lines(console, self.text, width) if ln.strip()][-self.lines :]
+        for ln in shown:
+            yield Text("  " + ln, style="k.dim", no_wrap=True, overflow="ellipsis")
+
+
+def thought_summary(seconds: float, tokens: int) -> Text:
+    """The collapsed line shown once an answer that was reasoned over is done."""
+    count = f"{tokens:,}" if tokens < 1000 else f"{tokens / 1000:.1f}k"
+    return Text(
+        "  " + t("chat.thinking.summary", time=fmt_elapsed(seconds), tokens=count), style="k.dim"
+    )
 
 
 class _LiveAnswer:
