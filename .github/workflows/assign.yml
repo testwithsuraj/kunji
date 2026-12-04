@@ -15,7 +15,7 @@
 name: Assign issues
 
 on:
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers] reads only the event payload, never checks out or runs repo code
     types: [created]
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
       contains(github.event.comment.body, '/')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/github-script@v9
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const MAINTAINER_ROLES = ["OWNER", "MEMBER", "COLLABORATOR"];

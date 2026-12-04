@@ -199,6 +199,11 @@ All notable changes are listed here. The format follows
   in your display currency, estimated) so you can open it in Excel or LibreOffice.
   Example: `kunji usage --csv -d 30 > ai-costs.csv`.
 
+### Security
+- **Hardened GitHub Actions workflows.** Every action is pinned to a full commit SHA, the
+  Pages deploy permissions are limited to the deploy job, an OpenSSF Scorecard workflow and
+  badge were added, and `zizmor` now checks workflow changes in CI.
+
 ### Fixed
 - `/edit` no longer loses or blocks edits. Stopping the resent message before any answer arrives
   now brings back your previous question and answer (they were left in the saved chat while the
