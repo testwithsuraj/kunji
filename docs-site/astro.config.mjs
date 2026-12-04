@@ -115,7 +115,7 @@ export default defineConfig({
           items: [
             { label: "Troubleshooting", slug: "help/troubleshooting" },
             { label: "FAQ", slug: "help/faq" },
-            { label: "Changelog", slug: "releases/changelog" },
+            { label: "Changelog", link: "https://kunji.iamsuraj.me/changelog/" },
             { label: "Contributing", slug: "help/contributing" },
             { label: "kunji website", link: "/" },
           ],

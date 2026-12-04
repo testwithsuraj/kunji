@@ -40,6 +40,10 @@ MESSAGES: dict[str, str] = {
     "home.menu.upgrade_note": "{version} is ready",
     "home.menu.exit": "Exit",
     "home.bye": "bye",
+    # Changelog links (kunji upgrade, update notice)
+    "upgrade.whats_new": "What's new",
+    "upgrade.whats_new_in": "What's new in {version}: {url}",
+    "upgrade.whats_new_url": "What's new: {url}",
     "project.using": "using {name} ({tokens} tokens)",
     "project.truncated": "{name} is longer than {kb} KB; only the first {kb} KB are used.",
     "project.none": (

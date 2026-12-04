@@ -218,3 +218,41 @@ def test_homebrew_notice_suggests_brew(monkeypatch, tmp_path):
     line = upgrade.notice(Config.load())
     assert line is not None and "brew upgrade kunji" in line.plain
     assert "kunji upgrade" not in line.plain.replace("brew upgrade kunji", "")
+
+
+def test_changelog_url_anchors_on_the_version():
+    assert upgrade.changelog_url("0.1.5") == "https://kunji.iamsuraj.me/changelog/#0.1.5"
+    assert upgrade.changelog_url() == "https://kunji.iamsuraj.me/changelog/"
+
+
+def test_notice_links_to_the_new_version():
+    _cache_latest("99.0.0")
+    line = upgrade.notice(Config.load())
+    links = {span.style.link for span in line.spans if getattr(span.style, "link", None)}
+    assert links == {"https://kunji.iamsuraj.me/changelog/#99.0.0"}
+
+
+def test_upgrade_prints_the_changelog_link(monkeypatch):
+    monkeypatch.setattr(checkin, "check_updates", lambda cfg, force=False: "99.0.0")
+    result = runner.invoke(app, ["upgrade", "--check"])
+    assert "https://kunji.iamsuraj.me/changelog/#99.0.0" in result.output.replace("\n", "")
+
+
+def test_goodbye_links_to_the_new_version(console_at):
+    from kunji.chat import ChatSession
+
+    console = console_at(160)
+    _cache_latest("99.0.0")
+    cfg = Config.load()
+    cfg.set("default_model", "ollama:llama")
+    ChatSession(cfg).goodbye()
+    assert "/changelog/#99.0.0" in console.export_text(styles=False, clear=True)
+
+
+def test_changelog_link_is_translated(monkeypatch):
+    monkeypatch.setattr(checkin, "check_updates", lambda cfg, force=False: "99.0.0")
+    cfg = Config.load()
+    cfg.set("display.language", "hi")
+    cfg.save()
+    result = runner.invoke(app, ["upgrade", "--check"])
+    assert "99.0.0 में नया क्या है" in result.output

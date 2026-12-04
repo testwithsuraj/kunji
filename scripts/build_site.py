@@ -13,7 +13,11 @@ Commit the generated files in site/ too: GitHub Pages serves that folder.
 from __future__ import annotations
 
 import html
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import changelog  # noqa: E402  (scripts/changelog.py: parses CHANGELOG.md)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "site-src" / "pages"
@@ -27,6 +31,7 @@ PAGES = {
     "features": ("features.html", "features"),
     "privacy": ("privacy.html", "privacy"),
     "terms": ("terms.html", "terms"),
+    "changelog": ("changelog/index.html", "changelog"),
     "404": ("404.html", "404"),
 }
 
@@ -49,29 +54,33 @@ META = {
                         "How kunji and this website handle your data: your API keys and prompts "
                         "never reach kunji servers."),
     ("terms", "en"): ("Terms of use — kunji", "Terms for using the kunji app and website."),
+    ("changelog", "en"): ("Changelog — kunji",
+                          "What changed in every kunji release, newest first, with an RSS "
+                          "feed. Written for people who use kunji, not just developers."),
     ("404", "en"): ("Page not found — kunji", "This page doesn't exist."),
 }
 
 T = {
     "en": {
-        "skip": "Skip to content", "features": "Features", "docs": "Docs", "menu": "Menu",
+        "skip": "Skip to content", "features": "Features", "changelog": "Changelog", "docs": "Docs", "menu": "Menu",
         "theme": "Switch between light and dark theme", "other": "हिन्दी", "other_lang": "hi",
         "other_name": "हिन्दी में देखें", "stars": "stars",
         "foot": "Kunji (कुंजी) means “key” in Hindi. Made in India, open source under Apache-2.0.",
         "links": [("docs/", "Documentation"), ("features.html", "Features"),
                   ("privacy.html", "Privacy"), ("terms.html", "Terms"),
                   (f"{REPO}/blob/main/LICENSE", "License"), (f"{REPO}/security/policy", "Security"),
-                  (f"{REPO}/blob/main/CHANGELOG.md", "Changelog"),
+                  ("changelog/", "Changelog"),
                   (f"{REPO}/issues/new/choose", "Report a problem")],
     },
     "hi": {
-        "skip": "सीधे सामग्री पर जाएँ", "features": "फ़ीचर्स", "docs": "डॉक्स", "menu": "मेन्यू",
+        "skip": "सीधे सामग्री पर जाएँ", "features": "फ़ीचर्स", "changelog": "चेंजलॉग", "docs": "डॉक्स", "menu": "मेन्यू",
         "theme": "लाइट और डार्क थीम बदलें", "other": "English", "other_lang": "en",
         "other_name": "View in English", "stars": "स्टार",
         "foot": "कुंजी यानी “key”। भारत में बना, Apache-2.0 लाइसेंस के तहत ओपन सोर्स।",
         "links": [("docs/", "डॉक्यूमेंटेशन"), ("features.html", "फ़ीचर्स"),
                   ("privacy.html", "प्राइवेसी"), ("terms.html", "शर्तें"),
                   (f"{REPO}/blob/main/LICENSE", "लाइसेंस"),
+                  ("changelog/", "चेंजलॉग"),
                   (f"{REPO}/issues/new/choose", "समस्या बताएँ")],
     },
 }
@@ -101,11 +110,19 @@ THEME_SCRIPT = (
 
 def url(page: str, lang: str) -> str:
     file = PAGES[page][0]
-    path = ("hi/" if lang == "hi" else "") + ("" if file == "index.html" else file)
+    if file.endswith("index.html"):
+        file = file[: -len("index.html")]
+    path = ("hi/" if lang == "hi" else "") + file
     return SITE + path
 
 
+ROOTED = ("404", "changelog")  # pages that sit in a sub-path and use root-relative links
+GENERATED = ("changelog",)  # bodies built from other files, English only
+
+
 def langs_for(page: str) -> list[str]:
+    if page in GENERATED:
+        return ["en"]
     return [lang for lang in ("en", "hi") if (SRC / f"{page}.{lang}.html").exists()]
 
 
@@ -144,12 +161,24 @@ def layout(page: str, lang: str, body: str) -> str:
             return en_root + target
         return target
 
+    def foot_href(href: str) -> str:
+        if href.startswith("http"):
+            return href
+        if page in ROOTED:
+            return "/" + href
+        if href.startswith(("docs/", "changelog/")):
+            return up + href
+        return local(href)
+
     foot_links = "".join(
-        f'<li><a href="{href if href.startswith("http") else (up + href if href.startswith("docs/") else local(href))}">{label}</a></li>'
+        f'<li><a href="{foot_href(href)}">{label}</a></li>'
         for href, label in t["links"]
     )
     robots = '<meta name="robots" content="noindex">' if page == "404" else ""
-    base_path = "/" if page == "404" else up
+    if page == "changelog":
+        robots += ('<link rel="alternate" type="application/atom+xml" title="kunji changelog" '
+                   f'href="{SITE}changelog/feed.xml">')
+    base_path = "/" if page in ROOTED else up
     canonical = "" if page == "404" else f'<link rel="canonical" href="{url(page, lang)}">'
     og_locale = "hi_IN" if lang == "hi" else "en_US"
 
@@ -183,14 +212,15 @@ def layout(page: str, lang: str, body: str) -> str:
 <a class="skip" href="#main">{t["skip"]}</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="{base_path if page == '404' else home}" aria-label="kunji home">{LOGO}kunji</a>
+    <a class="brand" href="{base_path if page in ROOTED else home}" aria-label="kunji home">{LOGO}kunji</a>
     <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="{t["menu"]}">{BARS}</button>
     <nav id="nav" class="nav" aria-label="Main">
-      {nav_link((base_path if page == '404' else '') + 'features.html', t["features"], "features")}
-      {nav_link(('/' if page == '404' else up) + 'docs/', t["docs"], "docs")}
+      {nav_link((base_path if page in ROOTED else '') + 'features.html', t["features"], "features")}
+      {nav_link(('/' if page in ROOTED else up) + 'docs/', t["docs"], "docs")}
+      {nav_link(('/' if page in ROOTED else up) + 'changelog/', t["changelog"], "changelog")}
       <a href="{REPO}" class="gh">GitHub<span class="stars" data-stars hidden>{STAR}<span data-stars-count></span><span class="sr-only"> {t["stars"]}</span></span></a>
       <span class="tools">
-        <a class="lang" href="{('/hi/' if page == '404' else other_href)}" hreflang="{other}" lang="{other}" title="{t["other_name"]}">{t["other"]}</a>
+        <a class="lang" href="{('/hi/' if page in ROOTED else other_href)}" hreflang="{other}" lang="{other}" title="{t["other_name"]}">{t["other"]}</a>
         <button class="icon-btn theme-btn" type="button" aria-label="{t["theme"]}" title="{t["theme"]}">{SUN}{MOON}</button>
       </span>
     </nav>
@@ -217,7 +247,15 @@ def main() -> int:
     written = []
     for page, (file, _) in PAGES.items():
         for lang in langs_for(page):
-            body = (SRC / f"{page}.{lang}.html").read_text(encoding="utf-8").strip()
+            if page == "changelog":
+                releases = changelog.load()
+                body = changelog.render_page(releases)
+                feed = OUT / "changelog" / "feed.xml"
+                feed.parent.mkdir(parents=True, exist_ok=True)
+                feed.write_text(changelog.render_feed(releases), encoding="utf-8")
+                written.append(str(feed.relative_to(ROOT)))
+            else:
+                body = (SRC / f"{page}.{lang}.html").read_text(encoding="utf-8").strip()
             out = OUT / ("hi" if lang == "hi" else "") / file
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(layout(page, lang, body), encoding="utf-8")

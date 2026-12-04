@@ -1,0 +1,44 @@
+name: Changelog
+
+# CI skips Markdown-only changes, so this small workflow checks CHANGELOG.md on its own and
+# makes sure the website pages generated from it still build.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CHANGELOG.md"
+      - "scripts/changelog.py"
+      - "scripts/build_site.py"
+      - "tests/test_changelog.py"
+      - ".github/workflows/changelog.yml"
+  pull_request:
+    paths:
+      - "CHANGELOG.md"
+      - "scripts/changelog.py"
+      - "scripts/build_site.py"
+      - "tests/test_changelog.py"
+      - ".github/workflows/changelog.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: CHANGELOG.md is valid Keep a Changelog
+        run: python scripts/changelog.py
+      - name: Website changelog page is up to date
+        run: |
+          python scripts/build_site.py
+          test -z "$(git status --porcelain -- site)" || { echo "::error::Run python scripts/build_site.py and commit site/"; exit 1; }
+      - name: Tests
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest tests/test_changelog.py -q

@@ -487,6 +487,7 @@ class ChatSession:
         latest = upgrade.available(self.cfg)
         if latest:
             hint(f"  kunji {latest} is available — upgrade: kunji upgrade")
+            hint("  " + t("upgrade.whats_new_url", url=upgrade.changelog_url(latest)))
 
     # Sending -------------------------------------------------------------------
     def budget_allows(self, spec: ProviderSpec) -> bool:

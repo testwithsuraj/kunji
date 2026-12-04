@@ -13,16 +13,24 @@ import subprocess
 import sys
 from pathlib import Path
 
+from rich.style import Style
 from rich.text import Text
 
 from kunji import __version__, checkin
 from kunji.config import Config
+from kunji.i18n import t
 
 RELEASES_URL = "https://github.com/testwithsuraj/kunji/releases/latest"
 EXE_URL = "https://github.com/testwithsuraj/kunji/releases/latest/download/kunji-windows-x64.exe"
 INSTALL_SH = "https://kunji.iamsuraj.me/install.sh"
 INSTALL_PS1 = "https://kunji.iamsuraj.me/install.ps1"
 BREW_COMMAND = "brew upgrade kunji"
+CHANGELOG_URL = "https://kunji.iamsuraj.me/changelog/"
+
+
+def changelog_url(version: str | None = None) -> str:
+    """The changelog page, anchored on a version (a plain link, kunji makes no request)."""
+    return f"{CHANGELOG_URL}#{version}" if version else CHANGELOG_URL
 
 
 def is_standalone() -> bool:
@@ -52,6 +60,8 @@ def notice(cfg: Config) -> Text | None:
         (f" (you have {__version__}). ", "k.dim"),
         ("Upgrade: ", "k.dim"),
         (how, "k.accent"),
+        ("  ", "k.dim"),
+        (t("upgrade.whats_new"), Style(link=changelog_url(latest), underline=True)),
     )
 
 

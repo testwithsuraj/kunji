@@ -340,6 +340,8 @@ def gen_changelog() -> None:
     body = [frontmatter("Changelog", "What's new in every kunji release.", order=1),
             "Every release with its changes, newest first. Downloads are on the "
             "[GitHub releases page](https://github.com/testwithsuraj/kunji/releases).", "",
+            "The same list as cards, with an RSS feed, is on the "
+            "[kunji website](https://kunji.iamsuraj.me/changelog/).", "",
             "To update kunji, run `kunji upgrade` (or `pip install --upgrade kunji`).", "",
             text, ""]
     out = DOCS / "releases"

@@ -273,6 +273,35 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: 
 footer p { margin: 0; }
 .foot-links { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; padding: 0; }
 
+/* Changelog ---------------------------------------------------------------- */
+.changelog > * { max-width: 78ch; }
+.cl-card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 12px; padding: 20px clamp(16px, 3vw, 28px) 18px; margin: 0 0 20px; }
+.cl-card.cl-next { border-style: dashed; border-color: var(--leaf); }
+.cl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.cl-card h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); }
+.cl-link { color: var(--ink-2); text-decoration: none; font-family: var(--mono); padding: 0 4px; }
+.cl-link:hover { color: var(--leaf); }
+.cl-badge { font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--leaf); color: var(--leaf-ink); }
+.cl-meta { margin: 2px 0 0; color: var(--ink-2); font-size: 15px; }
+.cl-summary { margin: 12px 0 0; }
+.cl-group h3 { margin: 18px 0 6px; font-size: 16px; }
+.cl-group ul { margin: 0; padding-left: 1.2em; }
+.cl-group li { margin: 8px 0; overflow-wrap: anywhere; }
+.cl-tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 6px; border: 1px solid currentColor; }
+.cl-added { color: #0F6B3C; background: #D5EEDF; }
+.cl-changed { color: #0B5A8C; background: #D6E8F5; }
+.cl-fixed { color: #8A4B00; background: #F9E6CC; }
+.cl-security { color: #A31B2B; background: #F8D9DD; }
+.cl-deprecated, .cl-removed { color: #5B4A8A; background: #E4DEF3; }
+:root[data-theme="dark"] .cl-added { color: #6FE3A2; background: #12301F; }
+:root[data-theme="dark"] .cl-changed { color: #7EC3F2; background: #112A3D; }
+:root[data-theme="dark"] .cl-fixed { color: #F5B97A; background: #3A2711; }
+:root[data-theme="dark"] .cl-security { color: #FF9AA6; background: #3C1319; }
+:root[data-theme="dark"] .cl-deprecated, :root[data-theme="dark"] .cl-removed { color: #BDB0E8; background: #26203D; }
+.cl-card footer { border: 0; padding: 14px 0 0; font-size: 15px; }
+.cl-card :target, .cl-card:target { scroll-margin-top: 84px; }
+.cl-card:target { outline: 2px solid var(--leaf); outline-offset: 2px; }
+
 /* Responsive ---------------------------------------------------------------- */
 @media (max-width: 900px) {
   .hero, .feature { grid-template-columns: 1fr; }

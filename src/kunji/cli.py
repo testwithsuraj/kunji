@@ -2133,6 +2133,7 @@ def upgrade(
     if not latest:
         success(f"You're on the latest version ({__version__})")
         return
+    hint("  " + t("upgrade.whats_new_in", version=latest, url=up.changelog_url(latest)))
     if check:
         hint("  Upgrade with: kunji upgrade")
         return
