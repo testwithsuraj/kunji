@@ -9,6 +9,10 @@ kunji is a free, open-source AI app for the Windows terminal. It works in **Wind
 Terminal**, **Command Prompt** and **PowerShell**, and you can use it without paying anything
 by picking a provider with a free tier or a model that runs on your own PC.
 
+```powershell
+irm https://kunji.iamsuraj.me/install.ps1 | iex
+```
+
 ## Install
 
 Open **PowerShell** and run:

@@ -48,6 +48,7 @@ jobs:
           python scripts/build_site.py
           python -m pip install -e .
           python scripts/gen_docs.py
+          python scripts/check_docs.py
       - uses: actions/setup-node@v7
         with:
           node-version: 22

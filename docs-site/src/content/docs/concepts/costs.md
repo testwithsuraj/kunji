@@ -9,6 +9,10 @@ AI providers charge per **token**: roughly ¾ of a word. You pay for the tokens 
 (**input**: your message plus the conversation so far) and the tokens you get back
 (**output**: the answer).
 
+```bash
+kunji usage -d 7    # tokens and cost per model, last 7 days
+```
+
 ## The formula
 
 ```

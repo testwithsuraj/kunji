@@ -7,6 +7,10 @@ sidebar:
 
 `kunji ask` answers one question and exits, which makes it easy to use with other commands.
 
+```bash
+npm test 2>&1 | kunji ask "Why are these tests failing?"
+```
+
 ## Pipe output into a model
 
 ```bash

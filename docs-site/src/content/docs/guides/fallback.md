@@ -8,6 +8,10 @@ sidebar:
 If your model is rate-limited, overloaded or unreachable, kunji can try another model
 automatically.
 
+```bash
+kunji config set fallback '["groq:llama-3.3-70b-versatile", "ollama:llama3.2"]'
+```
+
 ## Set it up
 
 ```bash

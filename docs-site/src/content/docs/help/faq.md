@@ -5,6 +5,12 @@ sidebar:
   order: 2
 ---
 
+Short answers to the questions people ask most about kunji: cost, keys, privacy and models. If something is not working, run this first:
+
+```bash
+kunji doctor
+```
+
 ## Is kunji free?
 
 Yes. kunji is free and open source. You pay the AI providers directly for what you use, at

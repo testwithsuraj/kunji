@@ -9,6 +9,11 @@ Writing a good commit message takes a minute you'd rather spend coding. kunji's 
 prompt reads your staged changes and writes a message for you: a short subject line and a
 body that explains what changed.
 
+```bash
+git add .
+kunji @commit
+```
+
 ## Set up once
 
 ```bash

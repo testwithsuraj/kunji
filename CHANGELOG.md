@@ -199,6 +199,15 @@ All notable changes are listed here. The format follows
   in your display currency, estimated) so you can open it in Excel or LibreOffice.
   Example: `kunji usage --csv -d 30 > ai-costs.csv`.
 
+### Changed
+- **Clearer docs.** The sidebar is grouped as Start, Use kunji, Providers, Costs & safety,
+  Reference and Help, with the how-to articles and extra guides in a "Guides & articles" group
+  at the bottom. Every page now opens with a one-paragraph summary and a copyable example, and
+  the docs build fails if a page has no description. The theme is lighter: system fonts for
+  text and code, one accent colour, no gradients, light or dark following your OS, and wide
+  tables scroll on small screens. New: an [API keys](https://kunji.iamsuraj.me/docs/guides/keys/)
+  page, and a section on model aliases in "Models & aliases".
+
 ### Fixed
 - `/edit` no longer loses or blocks edits. Stopping the resent message before any answer arrives
   now brings back your previous question and answer (they were left in the saved chat while the

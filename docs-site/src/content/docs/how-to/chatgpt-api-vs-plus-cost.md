@@ -16,6 +16,10 @@ Prices below are examples at the time of writing. Always check
 [openai.com/api/pricing](https://openai.com/api/pricing/) for current numbers.
 :::
 
+```bash
+kunji usage -d 30    # what kunji recorded for the last 30 days
+```
+
 ## How API pricing works
 
 API prices are per **million tokens**, with separate input and output prices. A token is

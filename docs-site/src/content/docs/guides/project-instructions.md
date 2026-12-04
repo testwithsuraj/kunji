@@ -7,6 +7,11 @@ sidebar:
 
 When you use kunji inside a repo you no longer have to repeat the same context. Put it in a file called `KUNJI.md` (or `AGENTS.md`) and kunji adds it to the system prompt.
 
+```bash
+echo "Answer in British English. This is a Python 3.12 project that uses pytest." > KUNJI.md
+kunji chat
+```
+
 ## What gets loaded
 
 - kunji looks in the current folder, then in each parent folder, and stops at the git root (the folder that contains `.git`). The nearest file wins.

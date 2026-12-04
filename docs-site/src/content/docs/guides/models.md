@@ -9,6 +9,11 @@ kunji writes models as **`provider:model`**, for example `openai:gpt-4o-mini` or
 `groq:llama-3.3-70b-versatile`. The provider part is kunji's id for the company
 (see [Providers](/docs/providers/)); the model part is the provider's own model name.
 
+```bash
+kunji models openai
+kunji use anthropic:claude-sonnet-4-5
+```
+
 ## See which models a provider has
 
 ```bash
@@ -48,6 +53,20 @@ another to check or improve the answer. Press **Tab** after `/model ` to complet
 kunji chat -m mistral:mistral-large-latest
 kunji ask -m deepseek:deepseek-chat "Explain big-O notation"
 ```
+
+## Give a model a short name (alias)
+
+An alias is a short name for a `provider:model`, so you can type `fast` instead of the full name.
+
+```bash
+kunji config set aliases.fast groq:llama-3.3-70b-versatile
+kunji chat -m fast
+```
+
+Use an alias anywhere a `provider:model` works: `-m fast`, `/model fast`, `kunji use fast`,
+`kunji compare -m fast -m smart`, `default_model` and `fallback`. An alias must point at a full
+`provider:model` (not at another alias), and a provider id always wins over an alias with the
+same name. Press **Tab** after `/model ` to complete your aliases.
 
 ## Each provider's default
 

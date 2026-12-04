@@ -8,6 +8,11 @@ sidebar:
 [Ollama](https://ollama.com) runs open models on your own computer. With kunji you can chat
 with them like any other provider: no key, no bill, and nothing leaves your machine.
 
+```bash
+ollama pull llama3.2
+kunji keys add ollama
+```
+
 ## Set up
 
 1. **Install Ollama** from [ollama.com/download](https://ollama.com/download).

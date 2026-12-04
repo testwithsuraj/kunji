@@ -11,6 +11,11 @@ monthly plan: you pay Anthropic only for what you use, and you see the cost of e
 This guide uses **kunji**, a free open-source terminal app that works with Claude and every
 other major AI provider.
 
+```bash
+kunji keys add anthropic
+kunji chat -m anthropic:claude-sonnet-4-5
+```
+
 ## 1. Install kunji
 
 ```bash

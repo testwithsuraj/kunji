@@ -7,6 +7,11 @@ sidebar:
 
 Every chat is saved automatically on your computer, after each answer. Nothing is uploaded.
 
+```bash
+kunji history              # list your saved chats
+kunji chat -c              # continue the most recent one
+```
+
 ## Continue a chat
 
 ```bash

@@ -8,6 +8,10 @@ sidebar:
 Short version: **your keys and prompts go only to the AI provider you choose.** There is no
 kunji server in between.
 
+```bash
+kunji keys list    # your keys, always shown masked
+```
+
 ## Your API keys
 
 - Stored in your operating system's credential store: **Windows Credential Manager**,

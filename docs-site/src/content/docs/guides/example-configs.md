@@ -15,6 +15,10 @@ model in your fallback chain has a key or that Ollama is running. Use `kunji key
 which providers have keys, `kunji keys test` to check that the keys work, and a short test chat
 to check Ollama.
 
+```bash
+kunji config path    # find your config.toml
+```
+
 ## Free only
 
 Gemini on its free tier first, Groq on its free tier if Gemini is rate-limited, and

@@ -7,6 +7,12 @@ sidebar:
 
 kunji is open source and contributions are welcome.
 
+```bash
+git clone https://github.com/testwithsuraj/kunji
+cd kunji
+python -m pip install -e ".[dev]"
+```
+
 ## Report a bug or suggest an idea
 
 [Open an issue](https://github.com/testwithsuraj/kunji/issues/new/choose). For bugs, include

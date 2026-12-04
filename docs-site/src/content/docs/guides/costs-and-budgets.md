@@ -8,6 +8,11 @@ sidebar:
 You pay each provider directly. kunji helps you see what you're spending and stop before it
 gets out of hand.
 
+```bash
+kunji usage                 # tokens and cost, last 7 days
+kunji budget set openai 2   # stop at 2 per day for OpenAI
+```
+
 ## See costs as you go
 
 Every answer ends with a line like:

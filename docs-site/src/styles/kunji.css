@@ -1,8 +1,10 @@
-/* kunji docs theme — same palette and type as the landing page. */
+/* kunji docs theme: minimal. Same palette and heading font as the landing page, system fonts for
+   body text and code, one accent colour, no gradients. Light or dark follows the OS (Starlight
+   reads prefers-color-scheme until the reader picks a theme). */
 
 :root {
-  --sl-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --sl-font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --sl-font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --sl-font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --kunji-display: "Martian Mono", ui-monospace, monospace;
 
   /* Dark (default) */
@@ -78,6 +80,9 @@ h1#_top {
 /* Tables: hairlines, no zebra */
 .sl-markdown-content table {
   border-collapse: collapse;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .sl-markdown-content :is(th, td) {
   border: 0;
@@ -117,4 +122,31 @@ h1#_top {
 }
 :root[data-theme="light"] .card .icon {
   color: var(--sl-color-accent-high);
+}
+
+/* The opening summary paragraph of every page reads as a lead */
+.sl-markdown-content > p:first-child {
+  font-size: 1.08rem;
+  color: var(--sl-color-gray-2);
+}
+
+/* Small screens (360px): wide tables scroll inside the page instead of widening it */
+.sl-markdown-content {
+  overflow-wrap: break-word;
+}
+@media (max-width: 30rem) {
+  .sl-markdown-content :not(pre) > code {
+    overflow-wrap: anywhere;
+  }
+  .hero .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Wide screens: keep the reading column narrow and centred in its space */
+@media (min-width: 120rem) {
+  :root {
+    --sl-content-width: 50rem;
+  }
 }

@@ -205,7 +205,7 @@ def gen_cli() -> None:
         body = [frontmatter(f"kunji {name}", desc, order=i + 1, label=f"kunji {name}"),
                 desc, ""]
         if EXAMPLES.get(name):
-            body += ["## Examples", "", "```bash"]
+            body += ["```bash"]
             for n, (label, example) in enumerate(EXAMPLES[name]):
                 body += ([""] if n else []) + [f"# {label}", example]
             body += ["```", ""]
@@ -227,7 +227,7 @@ def gen_cli() -> None:
                             order=0, label="Overview"),
                 "Run `kunji` on its own to open the interactive menu. Every action in the menu "
                 "is also a command, listed below. Add `--help` to any command to see its options "
-                "in the terminal.", "",
+                "in the terminal.", "", "```bash", "kunji --help", "```", "",
                 table(["Command", "What it does"], index_rows), "",
                 f"Inside a chat you can also type slash commands; see "
                 f"[Chat commands]({BASE}/reference/chat-commands/)."]
@@ -244,7 +244,9 @@ def gen_chat_commands() -> None:
             ["Ctrl+D", "Leave the chat (back to the menu if you came from it)"]]
     body = [frontmatter("Chat commands", "Slash commands and keyboard shortcuts inside a kunji "
                         "chat.", order=20),
-            "Type these inside `kunji chat` (or a chat started from the menu).", "",
+            "Type these inside `kunji chat` (or a chat started from the menu). For example, "
+            "switch model without losing the conversation:", "",
+            "```text", "/model groq:llama-3.3-70b-versatile", "```", "",
             "## Slash commands", "", table(["Type", "What it does"], rows), "",
             "## Keyboard shortcuts", "", table(["Key", "Action"], keys), ""]
     (DOCS / "reference" / "chat-commands.md").write_text("\n".join(body), encoding="utf-8")
@@ -264,6 +266,8 @@ def gen_env_vars() -> None:
                         "API keys for every provider.", order=40),
             "Environment variables override keys stored in the keychain, which makes them handy "
             "for CI and scripts.", "",
+            "```bash", "export GROQ_API_KEY=your-key-here",
+            'kunji ask -m groq:llama-3.3-70b-versatile "Hello"', "```", "",
             "## Provider keys", "", table(["Provider", "Variable"], rows), "",
             "## Other variables", "", table(["Variable", "Purpose"], other), ""]
     (DOCS / "reference" / "environment-variables.md").write_text("\n".join(body),
@@ -314,6 +318,7 @@ def gen_providers() -> None:
         body = [frontmatter(title, desc, order=i + 1, label=spec.name),
                 PROVIDER_NOTES.get(spec.id, f"Use {spec.name} models with your own key. You pay "
                                    f"{spec.name} directly; kunji never sees your bill."), "",
+                "```bash", f"kunji keys add {spec.id}", "```", "",
                 "## Set up", "", *steps, "",
                 "## Details", "", table(["", ""], facts), "",
                 "## Use it", "",
@@ -340,7 +345,8 @@ def gen_changelog() -> None:
     body = [frontmatter("Changelog", "What's new in every kunji release.", order=1),
             "Every release with its changes, newest first. Downloads are on the "
             "[GitHub releases page](https://github.com/testwithsuraj/kunji/releases).", "",
-            "To update kunji, run `kunji upgrade` (or `pip install --upgrade kunji`).", "",
+            "To update kunji, run this (or `pip install --upgrade kunji`):", "",
+            "```bash", "kunji upgrade", "```", "",
             text, ""]
     out = DOCS / "releases"
     out.mkdir(parents=True, exist_ok=True)

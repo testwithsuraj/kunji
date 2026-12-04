@@ -12,6 +12,10 @@ kunji uses [Typer](https://typer.tiangolo.com/)'s completion support. It works f
 fish and PowerShell. Check that `kunji` runs from your terminal first, because the completion
 calls `kunji` each time you press <kbd>Tab</kbd>.
 
+```bash
+kunji --install-completion
+```
+
 ## Install it
 
 Run this in the shell you want completion for:

@@ -8,6 +8,11 @@ sidebar:
 [Groq](https://groq.com) runs open models such as Llama very fast and has a free tier. Here's
 how to use it from the terminal without writing any code.
 
+```bash
+kunji keys add groq
+kunji chat -m groq:llama-3.3-70b-versatile
+```
+
 ## Quick version with curl
 
 Groq's API is OpenAI-compatible, so a raw request looks like this:

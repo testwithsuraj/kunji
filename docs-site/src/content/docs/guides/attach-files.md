@@ -7,6 +7,10 @@ sidebar:
 
 Attach text files so the model can read them: code, logs, notes, configs. Models with vision can also look at images (PNG, JPEG, WebP and GIF).
 
+```bash
+kunji ask -f app.py "What does this do?"
+```
+
 ## In a chat
 
 ```

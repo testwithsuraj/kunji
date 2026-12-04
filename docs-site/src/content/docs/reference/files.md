@@ -7,6 +7,10 @@ sidebar:
 
 Run `kunji config path` to see the exact folders on your computer.
 
+```bash
+kunji config path
+```
+
 ## Default locations
 
 | | Windows | macOS | Linux |
