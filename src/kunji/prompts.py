@@ -182,6 +182,29 @@ def get(name: str) -> Prompt:
     return found
 
 
+_PRESET_REF = re.compile(r"^@([A-Za-z0-9][A-Za-z0-9-]*)$")
+
+
+def preset_ref(text: str | None) -> str | None:
+    """The prompt name if `text` is exactly one `@name` token, else None."""
+    match = _PRESET_REF.match((text or "").strip())
+    return match.group(1).lower() if match else None
+
+
+def system_from_preset(ref: str) -> tuple[str, str]:
+    """(name, text) of a saved prompt as a system prompt. Placeholder templates are refused."""
+    name = preset_ref(ref)
+    if name is None:
+        raise PromptError(f"{ref!r} is not a prompt reference.", hint="Use the form @name")
+    template = get(name).template
+    if "{input}" in template or "{git_diff}" in template:
+        raise PromptError(
+            f"@{name} needs input or a git diff, so it can't be a system prompt.",
+            hint="Use a prompt without {input} or {git_diff}.",
+        )
+    return name, template.strip()
+
+
 def path_for(name: str) -> Path:
     return prompts_dir() / f"{name}.md"
 

@@ -70,7 +70,10 @@ kunji chat --system-file reviewer.md
 kunji ask --system-file persona.txt "hello"
 ```
 
-Inside a chat: `/system Answer in Hindi.` and `/system off` to clear it. To use one for every
+Inside a chat: `/system Answer in Hindi.` and `/system off` to clear it. `/system @reviewer` (or
+`kunji chat -s @reviewer`, `kunji ask -s @reviewer`) uses a saved prompt as the system prompt; Tab
+completes the names, and `/system` on its own shows which `@name` is active. Prompts that contain
+`{input}` or `{git_diff}` are refused. To use one for every
 new chat, set it in **Settings → Default system prompt** or:
 
 ```bash

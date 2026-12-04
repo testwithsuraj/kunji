@@ -115,6 +115,12 @@ class SlashCompleter(Completer):
                 if cmd.startswith(text):
                     yield Completion(cmd, start_position=-len(text), display_meta=desc)
             return
+        if text.startswith("/system @") and " " not in text[8:]:
+            arg = text[8:]
+            for name in self.prompt_names():
+                if name.startswith(arg[1:].lower()):
+                    yield Completion(f"@{name}", start_position=-len(arg))
+            return
         for prefix in ("/model ", "/retry "):
             if not text.startswith(prefix):
                 continue

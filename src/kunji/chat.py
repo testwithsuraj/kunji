@@ -256,6 +256,7 @@ class ChatSession:
         resume: history.ChatRecord | None = None,
         from_menu: bool = False,
         no_history: bool = False,
+        system_source: str | None = None,
         project: project_files.Project | None = None,
     ):
         self.cfg = cfg
@@ -266,6 +267,7 @@ class ChatSession:
         if system is None:
             system = resume.system if resume else str(cfg.get("chat.system_prompt") or "")
         self.system = system
+        self.system_source = system_source if system else None
         self.record = resume
         self.resumed = resume is not None
         self.messages: list[Message] = [
@@ -798,13 +800,31 @@ class ChatSession:
 
     def cmd_system(self, arg: str) -> None:
         if not arg:
-            hint(f"  System prompt: {self.system or '(none)'}")
-            hint("  Set: /system You are a concise assistant.   Clear: /system off")
+            source = f" (from @{self.system_source})" if self.system_source else ""
+            hint(f"  System prompt{source}: {self.system or '(none)'}")
+            hint("  Set: /system You are a concise assistant.   Use a saved prompt: /system @name")
+            hint("  Clear: /system off")
             return
-        self.system = "" if arg.lower() in {"off", "none", "clear"} else arg
+        source = None
+        if prompts.preset_ref(arg):
+            try:
+                source, text = prompts.system_from_preset(arg)
+            except prompts.PromptError as exc:
+                error(str(exc), exc.hint)
+                return
+        else:
+            text = "" if arg.lower() in {"off", "none", "clear"} else arg
+        self.system = text
+        self.system_source = source
         self.project = None  # the project instructions were part of what was just replaced
         self.forget_token_count()  # the last real count included the old system prompt
-        success("System prompt cleared" if not self.system else "System prompt updated")
+        success(
+            "System prompt cleared"
+            if not self.system
+            else f"System prompt set from @{source}"
+            if source
+            else "System prompt updated"
+        )
 
     def cmd_context(self, _: str) -> None:
         found = self.project
