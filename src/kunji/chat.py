@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pyperclip
+import questionary
 from rich.cells import cell_len
 from rich.live import Live
 from rich.text import Text
@@ -23,6 +24,7 @@ from kunji import (
     history,
     history_index,
     prompts,
+    secret_scan,
     upgrade,
     usage,
 )
@@ -58,7 +60,7 @@ from kunji.ui import (
     success,
     warn,
 )
-from kunji.ui.input import PROMPT_MESSAGE, SLASH_COMMANDS, chat_prompt
+from kunji.ui.input import PROMPT_MESSAGE, SLASH_COMMANDS, chat_prompt, pick
 
 
 def budget_allows(cfg: Config, spec: ProviderSpec, warned: set[str]) -> bool:
@@ -241,6 +243,10 @@ def _budget_percent(status: usage.BudgetStatus) -> tuple[str, str]:
         return cls, "?"
     percent = max(int(ratio * 100), 100) if status.state == "block" else int(ratio * 100)
     return cls, f"{percent}%"
+
+
+def questionary_choice(title: str, value: str) -> questionary.Choice:
+    return questionary.Choice(title, value=value)
 
 
 CONTEXT_WARN_PERCENT = 75
@@ -463,6 +469,12 @@ class ChatSession:
         )
         self.console.print()
 
+    def _scrub_input(self, text: str) -> str:
+        """Typed input as it may be written to history.txt: secrets replaced."""
+        if not secret_scan.enabled(self.cfg):
+            return text
+        return secret_scan.redact_text(text, secret_scan.known_keys(self.cfg))
+
     # Main loop -----------------------------------------------------------------
     def run(self) -> None:
         self.header()
@@ -473,6 +485,7 @@ class ChatSession:
             lambda: configured_refs(self.cfg),
             self.toolbar,
             prompt_names=lambda: list(prompts.all_prompts()),
+            scrub=self._scrub_input,
         )
         while True:
             try:
@@ -582,6 +595,12 @@ class ChatSession:
         if not self.budget_allows(spec):
             return False
         attached = list(self.pending)
+        if not already_added and secret_scan.enabled(self.cfg):
+            checked = self.check_secrets(text, attached)
+            if checked is None:
+                hint("  " + t("secrets.cancelled"))
+                return False
+            text, attached = checked
         if not already_added:
             pics = [*(images or []), *attachments.images_of(attached)]
             try:
@@ -606,9 +625,10 @@ class ChatSession:
         if self.record is None and self.save_history:
             self.record = history.new_record(self.ref, self.system)
             names = ", ".join(a.path.name for a in attached)
-            self.record.title = history.make_title(
-                title or (text if text.strip() else f"Files: {names}")
-            )
+            shown = title or (text if text.strip() else f"Files: {names}")
+            if secret_scan.enabled(self.cfg):
+                shown = secret_scan.redact_text(shown, secret_scan.known_keys(self.cfg))
+            self.record.title = history.make_title(shown)
         if result.text:
             self.messages.append(Message("assistant", result.text, answer_meta(result)))
             self.console.print(Capped(answer(result.text)))
@@ -631,6 +651,32 @@ class ChatSession:
         else:
             self.session_cost += result.cost_usd
         return True
+
+    def check_secrets(
+        self, text: str, attached: list[attachments.Attachment]
+    ) -> tuple[str, list[attachments.Attachment]] | None:
+        """Warn about likely secrets. Returns the (text, files) to send, or None to cancel."""
+        known = secret_scan.known_keys(self.cfg)
+        findings = secret_scan.scan_message(text, attached, known)
+        if not findings:
+            return text, attached
+        self.console.print(secret_scan.card(findings))
+        choice = pick(
+            t("secrets.prompt"),
+            [
+                questionary_choice(t("secrets.redact"), "redact"),
+                questionary_choice(t("secrets.send"), "send"),
+                questionary_choice(t("secrets.cancel"), "cancel"),
+            ],
+        )
+        if choice == "send":
+            return text, attached
+        if choice == "redact":
+            return (
+                secret_scan.redact_text(text, known),
+                secret_scan.redact_attachments(attached, known),
+            )
+        return None
 
     def _answer_with_fallback(
         self, using: tuple[ProviderSpec, str] | None = None
@@ -673,10 +719,13 @@ class ChatSession:
             self.record = history.new_record(self.ref, self.system)
         self.record.model = self.ref
         self.record.system = self.system
+        known = secret_scan.known_keys(self.cfg) if secret_scan.enabled(self.cfg) else None
         self.record.messages = [
             {
                 "role": m.role,
-                "content": m.content,
+                "content": m.content
+                if known is None
+                else secret_scan.redact_text(m.content, known),
                 **({"images": [i.to_ref() for i in m.images]} if m.images else {}),
                 **({"meta": m.meta} if m.meta else {}),
             }

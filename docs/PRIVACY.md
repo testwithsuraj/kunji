@@ -73,6 +73,11 @@ server.
   the next search or save that can, before using it. A save that drops text (`/edit`, `/undo`) prints the same warning in the chat.
   If this computer's SQLite has no FTS5, kunji never builds the index, but it still deletes one
   left by a different Python install whenever you delete chats or save a chat.
+- The secret warning — before a message or attached file is sent, kunji looks for likely API
+  keys, tokens, private keys and your own stored provider keys with regular expressions on this
+  computer. Nothing is sent anywhere for this check. Matches are shown masked and are never
+  written to saved chats or the chat title (they are replaced with `[REDACTED]`), even if you
+  choose **Send anyway**. Turn it off with `kunji config set security.secret_scan false`.
 - Your saved prompts — Markdown files in the `prompts` folder (`kunji prompts path`).
 - Files you attach with `/file` or `-f` are read locally and sent only to the provider you
   are chatting with. Images are sent the same way (base64 inside the request) but are never

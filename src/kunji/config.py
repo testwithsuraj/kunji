@@ -40,6 +40,7 @@ DEFAULTS: dict[str, Any] = {
     "do": {"shell": "", "share_cwd": True},
     "budget": {"daily": {}},
     "updates": {"check": True},
+    "security": {"secret_scan": True},
     "network": {"catalog": True, "max_retry_wait": 10, "timeout": 180, "connect_timeout": 10},
     "cloud": {"url": "", "checkin": True},
     "providers": {},
@@ -182,6 +183,8 @@ def validate_setting(key: str, value: Any) -> None:
         raise ConfigError(f"chat.encrypt must be true or false (got {value!r}).")
     if key == "display.motion" and not isinstance(value, bool):
         raise ConfigError(f"display.motion must be true or false (got {value!r}).")
+    if key == "security.secret_scan" and not isinstance(value, bool):
+        raise ConfigError(f"security.secret_scan must be true or false (got {value!r}).")
     if key in TIMEOUT_KEYS and _positive_seconds(value) is None:
         raise ConfigError(
             f"{key} must be a positive number of seconds, at most {MAX_TIMEOUT_SECONDS:g} "

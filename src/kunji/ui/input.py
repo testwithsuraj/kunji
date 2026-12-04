@@ -12,7 +12,7 @@ from prompt_toolkit.completion import CompleteEvent, Completer, Completion, Path
 from prompt_toolkit.document import Document
 from prompt_toolkit.filters import is_searching
 from prompt_toolkit.formatted_text import FormattedText
-from prompt_toolkit.history import FileHistory, InMemoryHistory
+from prompt_toolkit.history import FileHistory, History, InMemoryHistory
 from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from prompt_toolkit.styles import Style
 
@@ -149,14 +149,31 @@ def _bindings() -> KeyBindings:
     return kb
 
 
+class _ScrubbedFileHistory(FileHistory):
+    """Prompt history on disk that passes each entry through `scrub` first (to drop secrets)."""
+
+    def __init__(self, filename: str, scrub: Callable[[str], str]) -> None:
+        super().__init__(filename)
+        self._scrub = scrub
+
+    def store_string(self, string: str) -> None:
+        super().store_string(self._scrub(string))
+
+
 def chat_prompt(
     history_file: str | None,
     model_refs: Callable[[], Iterable[str]],
     toolbar: Callable[[], list[tuple[str, str]]],
     prompt_names: Callable[[], Iterable[str]] | None = None,
+    scrub: Callable[[str], str] | None = None,
 ) -> PromptSession[str]:
     try:
-        history = FileHistory(history_file) if history_file else InMemoryHistory()
+        if not history_file:
+            history: History = InMemoryHistory()
+        elif scrub:
+            history = _ScrubbedFileHistory(history_file, scrub)
+        else:
+            history = FileHistory(history_file)
     except OSError:
         history = InMemoryHistory()
     return PromptSession(

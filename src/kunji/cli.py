@@ -69,7 +69,7 @@ from kunji.ui import (
     warn,
 )
 from kunji.ui.components import _short
-from kunji.ui.theme import apply_theme, palette
+from kunji.ui.theme import apply_theme, get_err_console, palette
 
 app = typer.Typer(
     name="kunji",
@@ -342,20 +342,47 @@ def read_piped() -> str:
 
 
 def combine_parts(
-    question: str, piped: str, files: list[str] | None
+    question: str,
+    piped: str,
+    files: list[str] | None,
+    items: list[attachments.Attachment] | None = None,
 ) -> tuple[str, list[ImagePart]]:
-    """The message text, plus the images among `files` (text files are added to the text)."""
-    from kunji import attachments
+    """The message text, plus the images among `files` (text files are added to the text).
 
+    Pass `items` (already loaded from `files`) to avoid reading the files a second time.
+    """
     content = question
     if piped.strip():
         content = f"{question}\n\n```\n{piped.rstrip()}\n```" if question else piped
     images: list[ImagePart] = []
     if files:
-        items = attachments.load_many(files)
+        items = items if items is not None else attachments.load_many(files)
         content = attachments.with_files(content, items)
         images = attachments.images_of(items)
     return content, images
+
+
+def refuse_secrets(
+    cfg: Config, question: str, piped: str, items: list[attachments.Attachment] | None
+) -> None:
+    """Exit with code 2 (nothing sent) if the question, piped text or files hold a likely secret.
+
+    `items` are the attachments that will be sent, so the check sees what the request carries.
+    """
+    from kunji import secret_scan
+
+    if not secret_scan.enabled(cfg):
+        return
+    known = secret_scan.known_keys(cfg)
+    findings = secret_scan.scan(question, "message", known) + secret_scan.scan(
+        piped, "stdin", known
+    )
+    findings += secret_scan.scan_message("", items or [], known)
+    if not findings:
+        return
+    get_err_console().print(secret_scan.card(findings))
+    error(t("secrets.refused"), t("secrets.refused_hint"))
+    raise typer.Exit(2)
 
 
 def combine(question: str, piped: str, files: list[str] | None) -> str:
@@ -420,6 +447,9 @@ def ask(
     file: list[str] = FILE_OPTION,
     raw: bool = typer.Option(False, "--raw", help="Plain text output (default when piped)."),
     system_file: SystemFileOption = None,
+    allow_secrets: bool = typer.Option(
+        False, "--allow-secrets", help="Send even if the input looks like it holds a secret."
+    ),
     no_project: NoProjectOption = False,
 ) -> None:
     """One question, one answer. Works with pipes: [dim]npm test 2>&1 | kunji ask "fix this"[/]"""
@@ -430,7 +460,10 @@ def ask(
     if not question and not piped.strip() and not file:
         error("Nothing to ask.", 'Usage: kunji ask "your question"')
         raise typer.Exit(2)
-    content, images = combine_parts(question, piped, file)
+    items = attachments.load_many(file) if file else None
+    content, images = combine_parts(question, piped, file, items)
+    if not allow_secrets:
+        refuse_secrets(cfg, question, piped, items)
     system, found = project.apply(cfg, system, no_project)
     if found and sys.stdout.isatty() and not raw:
         hint("  " + project.describe(found))

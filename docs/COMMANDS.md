@@ -35,6 +35,7 @@ all its options.
 | `kunji ask -f error.png "What's wrong here?"` | Ask about an image (PNG, JPEG, WebP or GIF; needs a vision model) |
 | `kunji ask --system-file persona.txt "hello"` | One question with the system prompt read from a file (same rules as `kunji chat --system-file`) |
 | `npm test 2>&1 \| kunji ask "Why does this fail?"` | Send any command's output |
+| `kunji ask --allow-secrets "..."` | `ask` stops with exit code 2 when the question, piped text or a `-f` file looks like it holds a secret (API key, token, private key). This flag sends anyway. Turn the check off with `kunji config set security.secret_scan false`. In chat you are asked instead: **Redact and send**, **Send anyway** or **Cancel** |
 
 ### Inside a chat
 

@@ -109,6 +109,14 @@ SETTINGS: tuple[Setting, ...] = (
     ),
     Setting(
         Field(
+            "security.secret_scan",
+            "Secret warning",
+            "bool",
+            "Warn before a message or file with a likely password or API key is sent.",
+        )
+    ),
+    Setting(
+        Field(
             "chat.project_file",
             "Project instructions",
             "bool",

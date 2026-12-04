@@ -15,6 +15,12 @@ All notable changes are listed here. The format follows
   from the configuration docs.
 
 ### Added
+- **Secret warning before sending.** Messages and attached files are checked offline for likely
+  secrets (`sk-`, `sk-ant-`, `ghp_`, `github_pat_`, `AKIA`, `xoxb-`/`xoxp-`, `AIza`, private-key
+  blocks, JWTs and your own stored provider keys). Chat shows where, masked, and asks **Redact and
+  send**, **Send anyway** or **Cancel**. `kunji ask` refuses with exit code 2 unless
+  `--allow-secrets`. Detected values are masked on screen and removed from saved chats. Turn it off
+  with `security.secret_scan = false`.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

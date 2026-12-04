@@ -24,6 +24,9 @@ theme = "dark"            # "dark", "light" (for white backgrounds) or "auto" (r
 language = "en"           # "en" or "hi" (Hindi). Only the home menu is translated so far
 motion = true             # false stops the light moving across "Thinking…"
 
+[security]
+secret_scan = true        # before sending, check messages and attached files for likely API keys, tokens and private keys (offline, regex only)
+
 [budget.daily]            # in your display currency
 all = 5                   # all providers combined
 openai = 2
