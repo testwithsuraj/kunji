@@ -78,7 +78,7 @@ def check_provider(spec: ProviderSpec, cfg: Config) -> ProviderStatus:
         return ProviderStatus(spec.id, spec.name, False, "no_key", detail=_short(exc.message))
     try:
         provider.client.timeout = httpx.Timeout(CHECK_TIMEOUT)
-        provider.list_models()
+        provider.verify_key()
     except ProviderError as exc:
         code, status, detail = _classify(exc, key)
         return ProviderStatus(spec.id, spec.name, False, code, status, detail=detail)

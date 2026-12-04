@@ -219,6 +219,11 @@ class Provider(ABC):
     @abstractmethod
     def list_models(self) -> list[str]: ...
 
+    def verify_key(self) -> None:
+        """Raise ProviderError if the key is not accepted. Providers whose model list is public
+        override this with a call that needs the key."""
+        self.list_models()
+
     @abstractmethod
     def stream(
         self,

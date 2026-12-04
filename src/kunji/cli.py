@@ -862,7 +862,7 @@ def keys_test(provider: str = typer.Argument(None, help="Only test this provider
                 failures += 1
                 continue
             try:
-                steps.run(spec.name, prov.list_models, done=lambda m: f"{len(m)} models")
+                steps.run(spec.name, prov.verify_key, done=lambda _: "key works")
             except ProviderError as exc:
                 failures += 1
                 if exc.hint:

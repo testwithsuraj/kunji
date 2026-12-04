@@ -200,6 +200,9 @@ All notable changes are listed here. The format follows
   Example: `kunji usage --csv -d 30 > ai-costs.csv`.
 
 ### Fixed
+- `kunji providers status` and `kunji keys test` no longer report a revoked or wrong OpenRouter
+  key as working. They now check the key against OpenRouter's key endpoint instead of its public
+  model list, which answers for any key.
 - `/edit` no longer loses or blocks edits. Stopping the resent message before any answer arrives
   now brings back your previous question and answer (they were left in the saved chat while the
   edited question stayed on screen), and the edit is kept for `/edit`. A problem creating the

@@ -124,3 +124,45 @@ def test_table_fits_width(transport, console_at, monkeypatch, width):
     assert ("401 key rejected" if width > 40 else "401 key") in text
     assert "timeout" in text
     assert all(len(line) <= width for line in text.splitlines())
+
+
+def _openrouter_handler(request: httpx.Request) -> httpx.Response:
+    """/models is public and always 200; only /key checks the key (as on openrouter.ai)."""
+    if request.url.path.endswith("/models"):
+        return httpx.Response(200, json={"data": [{"id": "openai/gpt-x"}]})
+    if request.url.path.endswith("/key"):
+        return httpx.Response(401, json={"error": {"message": "User not found."}})
+    return httpx.Response(404)
+
+
+def test_openrouter_revoked_key_is_rejected_even_though_models_is_public(monkeypatch):
+    monkeypatch.setattr(pstatus, "TEST_TRANSPORT", httpx.MockTransport(_openrouter_handler))
+    keystore.set_key("openrouter", "sk-or-revoked-abcdef")
+    (result,) = pstatus.check_all(load_config())
+    assert result.id == "openrouter" and not result.ok
+    assert result.code == "key_rejected" and result.status == 401
+
+
+def test_openrouter_valid_key_is_ok(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/v1/key"
+        assert request.headers["authorization"] == "Bearer sk-or-good-abcdef"
+        return httpx.Response(200, json={"data": {"label": "x"}})
+
+    monkeypatch.setattr(pstatus, "TEST_TRANSPORT", httpx.MockTransport(handler))
+    keystore.set_key("openrouter", "sk-or-good-abcdef")
+    (result,) = pstatus.check_all(load_config())
+    assert result.ok and result.code == "ok"
+
+
+def test_keys_test_rejects_revoked_openrouter_key(monkeypatch):
+    from kunji import cli
+    from kunji.providers import make_provider as real
+
+    def patched(spec, **kwargs):
+        return real(spec, transport=httpx.MockTransport(_openrouter_handler), **kwargs)
+
+    monkeypatch.setattr(cli, "make_provider", patched)
+    keystore.set_key("openrouter", "sk-or-revoked-abcdef")
+    result = runner.invoke(app, ["keys", "test", "openrouter"])
+    assert result.exit_code == 1

@@ -32,6 +32,18 @@ class OpenAICompatProvider(Provider):
             headers["x-title"] = "kunji"
         return headers
 
+    def verify_key(self) -> None:
+        if self.spec.id != "openrouter":
+            self.list_models()
+            return
+        # OpenRouter's /models is public and answers 200 for any key; /key needs a valid one.
+        try:
+            response = self.client.get(self._url("/key"), headers=self._headers())
+        except httpx.HTTPError as exc:
+            raise self._network_error(exc) from exc
+        if response.status_code != 200:
+            raise self._error_from_response(response)
+
     def list_models(self) -> list[str]:
         try:
             response = self.client.get(self._url("/models"), headers=self._headers())
