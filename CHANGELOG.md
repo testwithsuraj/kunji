@@ -15,6 +15,13 @@ All notable changes are listed here. The format follows
   from the configuration docs.
 
 ### Added
+- **`--max-cost` caps what one run can spend.** `kunji chat`, `ask` and `compare` accept
+  `--max-cost 0.50` (in your display currency). Before each turn kunji estimates the input cost
+  and refuses to send it if the run would pass the limit. While an answer streams, kunji stops
+  the request once the running cost passes the limit, keeps the partial answer and says why.
+  When the cap is hit, the command exits with code 3 so scripts can tell. Prices come from your
+  `[pricing]` overrides, the kunji catalog or OpenRouter; a model with no known price is refused
+  because its cost cannot be limited. `compare --json` adds a `capped` field per model.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

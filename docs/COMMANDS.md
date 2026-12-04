@@ -34,6 +34,7 @@ all its options.
 | `kunji ask --raw "Write a haiku" > poem.txt` | Plain text output, with no formatting. This is already the default when output is piped |
 | `kunji ask -f error.png "What's wrong here?"` | Ask about an image (PNG, JPEG, WebP or GIF; needs a vision model) |
 | `kunji ask --system-file persona.txt "hello"` | One question with the system prompt read from a file (same rules as `kunji chat --system-file`) |
+| `kunji ask --max-cost 0.50 "…"` | Stop once the run's estimated cost passes 0.50 (display currency), so the final charge can be slightly higher; a turn whose input alone would pass the cap is not sent. Also on `chat` and `compare`. Exits with code 3 when the cap is hit (a chat ends); the partial answer is kept |
 | `npm test 2>&1 \| kunji ask "Why does this fail?"` | Send any command's output |
 
 ### Inside a chat

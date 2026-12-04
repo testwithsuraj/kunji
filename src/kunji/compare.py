@@ -19,7 +19,7 @@ from rich.text import Text
 from kunji import keystore
 from kunji.catalog import Catalog, fmt_money, refresh_in_background
 from kunji.config import Config
-from kunji.engine import TurnResult, stream_turn
+from kunji.engine import RunCap, TurnResult, stream_turn
 from kunji.providers import Message, ProviderError, resolve_ref
 from kunji.providers.registry import all_specs, expand_alias, key_for
 from kunji.ui import Column, Frame, ResponsiveTable, answer, fmt_elapsed, get_console, hint
@@ -214,7 +214,9 @@ def default_refs(cfg: Config, limit: int = 3) -> list[str]:
     return list(dict.fromkeys(refs))[:limit]
 
 
-def collect_lanes(cfg: Config, prompt: str, refs: list[str], *, live: bool = True) -> list[Lane]:
+def collect_lanes(
+    cfg: Config, prompt: str, refs: list[str], *, live: bool = True, cap: RunCap | None = None
+) -> list[Lane]:
     """Send the prompt to every model at once and wait for all of them.
 
     With `live=False` nothing is printed. Both the table output and --json use this."""
@@ -228,6 +230,7 @@ def collect_lanes(cfg: Config, prompt: str, refs: list[str], *, live: bool = Tru
         try:
             spec, model = resolve_ref(cfg, lane.ref)
             secret = key_for(spec)[0]
+            extra = {} if cap is None else {"cap": cap}
             lane.result = stream_turn(
                 cfg,
                 spec,
@@ -235,6 +238,7 @@ def collect_lanes(cfg: Config, prompt: str, refs: list[str], *, live: bool = Tru
                 messages,
                 catalog=catalog,
                 on_text=lambda t: setattr(lane, "chars", lane.chars + len(t)),
+                **extra,
             )
         except ProviderError as exc:
             lane.error = keystore.redact(exc.message, secret)
@@ -288,14 +292,15 @@ def compare_json(prompt: str, lanes: list[Lane]) -> dict:
                 "tokens_estimated": None if r is None else r.usage.estimated,
                 "cost_usd": None if r is None else _json_number(r.cost_usd),
                 "interrupted": None if r is None else r.interrupted,
+                "capped": None if r is None else r.capped,
             }
         )
     return {"prompt": prompt, "models": models}
 
 
-def run_compare(cfg: Config, prompt: str, refs: list[str]) -> list[Lane]:
+def run_compare(cfg: Config, prompt: str, refs: list[str], cap: RunCap | None = None) -> list[Lane]:
     console = get_console()
-    lanes = collect_lanes(cfg, prompt, refs)
+    lanes = collect_lanes(cfg, prompt, refs, cap=cap)
     console.print()
 
     for lane in lanes:

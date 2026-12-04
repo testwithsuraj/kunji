@@ -30,7 +30,7 @@ from kunji import project as project_files
 from kunji.catalog import Catalog, fmt_money, refresh_in_background
 from kunji.config import Config, cache_dir, data_dir, ensure_dir
 from kunji.constants import MAX_TOKENS
-from kunji.engine import TurnResult, fallback_chain, stream_turn
+from kunji.engine import RunCap, TurnResult, fallback_chain, stream_turn
 from kunji.i18n import t
 from kunji.providers import (
     ImagePart,
@@ -275,9 +275,11 @@ class ChatSession:
         resume: history.ChatRecord | None = None,
         from_menu: bool = False,
         no_history: bool = False,
+        cap: RunCap | None = None,
         project: project_files.Project | None = None,
     ):
         self.cfg = cfg
+        self.cap = cap
         self.project = project
         self.from_menu = from_menu
         self.console = get_console()
@@ -475,6 +477,8 @@ class ChatSession:
             prompt_names=lambda: list(prompts.all_prompts()),
         )
         while True:
+            if self.cap is not None and self.cap.hit:
+                break  # the run's --max-cost was reached: end the chat, the command exits 3
             try:
                 text = session.prompt(PROMPT_MESSAGE)
             except KeyboardInterrupt:
@@ -624,6 +628,8 @@ class ChatSession:
             self.known_messages = len(self.messages)
             self.known_ref = result.ref
         self.console.print(meta_line(result, self.cfg))
+        if self.cap is not None and (result.capped or self.cap.overrun):
+            warn(self.cap.stopped_message())
         self.console.print()
         self.turns += 1
         if result.cost_usd is None:
@@ -652,6 +658,7 @@ class ChatSession:
                         on_text=lambda t, v=view: setattr(v, "text", v.text + t),
                         catalog=self.catalog,
                         on_wait=lambda n, v=view: setattr(v, "countdown", n or None),
+                        cap=self.cap,
                     )
                 return result
             except ProviderError as exc:
