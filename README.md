@@ -182,6 +182,7 @@ Free and local? Install [Ollama](https://ollama.com), then `kunji keys add ollam
 | `/exit` · `/quit` · `/q` | Leave the chat |
 | `enter` · `alt+enter` / `ctrl+j` | Send · new line |
 | `ctrl+r` | Search earlier messages (Enter puts the match in the input) |
+| `ctrl+k` | Command palette: search commands, `@prompts`, models, aliases and recent chats |
 | `ctrl+c` · `ctrl+d` | Stop the reply · quit |
 
 ## Providers

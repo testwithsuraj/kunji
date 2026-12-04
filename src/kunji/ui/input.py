@@ -16,6 +16,7 @@ from prompt_toolkit.history import FileHistory, InMemoryHistory
 from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from prompt_toolkit.styles import Style
 
+from kunji.ui import palette as command_palette
 from kunji.ui.theme import palette
 
 SLASH_COMMANDS: dict[str, str] = {
@@ -124,6 +125,14 @@ class SlashCompleter(Completer):
                     yield Completion(ref, start_position=-len(arg))
 
 
+class PaletteRequested(Exception):
+    """Ctrl+K was pressed. `text` is what was typed so far, so it can be put back."""
+
+    def __init__(self, text: str = ""):
+        super().__init__("command palette")
+        self.text = text
+
+
 def _bindings() -> KeyBindings:
     kb = KeyBindings()
 
@@ -145,6 +154,14 @@ def _bindings() -> KeyBindings:
     @kb.add("c-j")  # ctrl+j also inserts a newline (works in every terminal)
     def _newline2(event: KeyPressEvent) -> None:
         event.current_buffer.insert_text("\n")
+
+    # Ctrl+K ends this prompt; the chat loop shows the palette and then prompts again. With no
+    # real terminal (pipe, TERM=dumb) it does nothing, and /help still lists everything.
+    # Not during Ctrl+R search: there the current buffer is the search query, not the draft.
+    @kb.add("c-k", filter=~is_searching)
+    def _palette(event: KeyPressEvent) -> None:
+        if command_palette.palette_available():
+            event.app.exit(exception=PaletteRequested(event.current_buffer.text))
 
     return kb
 

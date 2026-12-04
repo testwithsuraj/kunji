@@ -102,7 +102,7 @@ def test_input_history_file_only_without_flag(monkeypatch, no_history):
     seen = {}
 
     class FakeSession:
-        def prompt(self, message):
+        def prompt(self, message, default=""):
             raise EOFError
 
     def fake_chat_prompt(history_file, *args, **kwargs):

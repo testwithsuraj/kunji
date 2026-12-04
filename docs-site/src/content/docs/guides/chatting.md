@@ -28,6 +28,7 @@ shows the model, tokens, cost and time:
 | Enter | Send |
 | Alt+Enter or Ctrl+J | New line (for longer messages or pasted code) |
 | ↑ / ↓ | Bring back a message you typed earlier |
+| Ctrl+K | Command palette: type to search commands, `@prompts`, models, aliases and recent chats; Enter runs or inserts, Esc closes. Does nothing in a terminal that cannot draw it (`TERM=dumb`, piped input) |
 | Ctrl+R | Search earlier messages: type part of one, press Enter to put it back in the input (Enter again to send, Esc or Ctrl+C to cancel) |
 | Tab | Complete commands, model names, prompt names and file paths |
 | Ctrl+C | Stop the answer that's being written (what's written so far is kept) |

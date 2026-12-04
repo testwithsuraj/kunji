@@ -66,6 +66,13 @@ Keys: Enter sends, Alt+Enter or Ctrl+J adds a new line, ↑ recalls earlier mess
 Ctrl+R searches them (type part of a message, Enter puts it back in the input), Ctrl+C stops an
 answer.
 
+Ctrl+K opens the command palette: type a few letters (they only need to appear in order, so `mdl`
+finds `/model`) to search slash commands, saved `@prompts`, models, aliases and recent chats, each
+with a one-line description and its keyboard shortcut when it has one. ↑/↓ choose, Enter runs the
+item (or puts it in the input when it needs more from you, like `/file` or a prompt), Esc closes
+it. In a terminal that cannot draw it (piped input, `TERM=dumb`) Ctrl+K does nothing; `/help`
+still lists everything.
+
 ## Saved prompts
 
 | Command | What it does |

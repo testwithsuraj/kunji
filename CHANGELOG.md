@@ -15,6 +15,12 @@ All notable changes are listed here. The format follows
   from the configuration docs.
 
 ### Added
+- **Command palette in chat (Ctrl+K).** Press Ctrl+K to search slash commands, saved `@prompts`,
+  models, aliases and recent chats in one list, with a short description and the keyboard
+  shortcut for each. Letters only need to appear in order, so `mdl` finds `/model`. Enter runs
+  the item, or puts it in the input when it needs more from you (like `/file` or a prompt). Esc
+  closes it. It opens instantly even with hundreds of models. In a terminal that cannot draw it
+  (piped input, `TERM=dumb`) Ctrl+K does nothing and `/help` still works.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

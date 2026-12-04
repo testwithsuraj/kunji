@@ -38,6 +38,7 @@ from kunji.locales import en  # noqa: E402
 # "*" is the whole file. A name matches itself and anything nested in it.
 CONVERTED: dict[str, list[str]] = {
     "kunji/home.py": ["Home.header", "Home.run", "Home.main_choices", "select", "choice"],
+    "kunji/ui/palette.py": ["*"],
 }
 
 # Calls whose positional string arguments are shown to the user.

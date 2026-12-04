@@ -281,6 +281,19 @@ def locked_note(count: int) -> str:
     )
 
 
+def recent(limit: int = 8) -> list[ChatRecord]:
+    """The newest saved chats, reading only `limit` files (cheap with thousands of chats)."""
+    folder = chats_dir()
+    if not folder.is_dir():
+        return []
+    try:
+        files = sorted(folder.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return []
+    records = [r for p in files[: limit * 2] if (r := _read(p))]
+    return sorted(records, key=lambda r: r.updated, reverse=True)[:limit]
+
+
 def latest() -> ChatRecord | None:
     records = list_all()
     return records[0] if records else None
