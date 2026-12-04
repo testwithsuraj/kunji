@@ -16,10 +16,18 @@ from kunji.ui.components import (
     keys_line,
     set_max_width,
     status_text,
+    stream_live,
     success,
     warn,
 )
-from kunji.ui.theme import get_console, get_err_console, set_console
+from kunji.ui.theme import (
+    get_console,
+    get_err_console,
+    is_plain,
+    set_console,
+    set_plain_flag,
+    set_plain_setting,
+)
 
 __all__ = [
     "Capped",
@@ -38,9 +46,13 @@ __all__ = [
     "get_console",
     "get_err_console",
     "hint",
+    "is_plain",
     "keys_line",
     "set_console",
     "set_max_width",
+    "set_plain_flag",
+    "set_plain_setting",
+    "stream_live",
     "status_text",
     "success",
     "warn",

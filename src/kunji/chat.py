@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pyperclip
 from rich.cells import cell_len
-from rich.live import Live
 from rich.text import Text
 
 from kunji import (
@@ -55,6 +54,7 @@ from kunji.ui import (
     hint,
     keys_line,
     status_text,
+    stream_live,
     success,
     warn,
 )
@@ -636,7 +636,7 @@ class ChatSession:
             if index:  # the first model was checked in send(); fallbacks may have smaller windows
                 self.warn_context(spec, model)
             try:
-                with Live(view, console=self.console, refresh_per_second=12, transient=True):
+                with stream_live(view, self.console):
                     result = stream_turn(
                         self.cfg,
                         spec,

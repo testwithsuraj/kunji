@@ -108,6 +108,23 @@ def test_at_shortcut_rewrites_argv():
     assert _rewrite_prompt_shortcut(["kunji", "chat"]) == ["kunji", "chat"]
 
 
+def test_at_shortcut_after_root_options():
+    assert _rewrite_prompt_shortcut(["kunji", "--plain", "@commit", "-m", "x"]) == [
+        "kunji",
+        "--plain",
+        "run-prompt",
+        "commit",
+        "-m",
+        "x",
+    ]
+    assert _rewrite_prompt_shortcut(["kunji", "-m", "@odd", "chat"]) == [
+        "kunji",
+        "-m",
+        "@odd",
+        "chat",
+    ]
+
+
 def test_prompts_cli_add_list_remove():
     added = runner.invoke(
         app,

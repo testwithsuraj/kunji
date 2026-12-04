@@ -22,6 +22,7 @@ max_width = 100           # cap for content width on wide terminals
 theme = "dark"            # "dark", "light" (for white backgrounds) or "auto" (reads COLORFGBG, else dark)
 language = "en"           # "en" or "hi" (Hindi). Only the home menu is translated so far
 motion = true             # false stops the light moving across "Thinking…"
+plain = false             # true: no boxes or live views, tables as "label: value" lines (screen readers)
 
 [budget.daily]            # in your display currency
 all = 5                   # all providers combined
@@ -137,3 +138,5 @@ See [Custom providers](CUSTOM_PROVIDERS.md) for a short guide on adding LM Studi
 | `KUNJI_<PROVIDER>_API_KEY` | Key for any provider, e.g. `KUNJI_LMSTUDIO_API_KEY` |
 | `KUNJI_HOME` | Keep config, data and cache in one folder |
 | `NO_COLOR` | Disable colours |
+| `FORCE_COLOR` | Keep colours on when output goes to a pipe or CI log |
+| `TERM=dumb` | Turns plain mode on (no boxes or live views) |

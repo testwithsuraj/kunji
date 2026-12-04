@@ -64,7 +64,10 @@ from kunji.ui import (
     get_console,
     hint,
     set_max_width,
+    set_plain_flag,
+    set_plain_setting,
     status_text,
+    stream_live,
     success,
     warn,
 )
@@ -107,6 +110,7 @@ def load_config() -> Config:
     set_max_width(cfg.max_width)
     apply_theme(str(cfg.get("display.theme", "dark")))
     set_language(cfg.get("display.language", "en"))
+    set_plain_setting(cfg.get("display.plain", False))
     return cfg
 
 
@@ -115,6 +119,7 @@ def apply_saved_theme() -> None:
     try:
         cfg = Config.load()
         theme, language = str(cfg.get("display.theme", "dark")), cfg.get("display.language", "en")
+        set_plain_setting(cfg.get("display.plain", False))
     except Exception:  # noqa: BLE001
         theme, language = "dark", "en"
     apply_theme(theme)
@@ -200,9 +205,16 @@ def root(
     verbose: bool = typer.Option(
         False, "--verbose", help="With --version, also show the Python version and OS."
     ),
+    plain: bool = typer.Option(
+        False,
+        "--plain",
+        help="Screen-reader friendly output: no boxes or live views, tables as label: value lines.",
+    ),
 ) -> None:
     """Run [bold]kunji[/] with no command to open the interactive menu."""
     apply_saved_theme()  # every command, including ones that never call load_config()
+    if plain:
+        set_plain_flag()
     if version:  # handled here so --verbose works in either order
         print_version(verbose)
         raise typer.Exit()
@@ -384,12 +396,10 @@ def one_shot(
         )
         sys.stdout.write("\n")
         return
-    from rich.live import Live
-
     from kunji.chat import meta_line
 
     view = StreamView(motion=cfg.motion)
-    with Live(view, console=console, refresh_per_second=12, transient=True):
+    with stream_live(view, console):
         result = stream_turn(
             cfg,
             spec,
@@ -1864,6 +1874,8 @@ def config_set(key: str = typer.Argument(...), value: str = typer.Argument(...))
         apply_theme(str(parsed))
     if key == "display.language":
         set_language(parsed)
+    if key == "display.plain":
+        set_plain_setting(parsed)
     success(f"{key} = {cfg.get(key)!r}")
     if key.startswith("aliases.") and key[len("aliases.") :] in all_specs(cfg):
         warn(
@@ -2161,9 +2173,12 @@ def version() -> None:
 
 
 def _rewrite_prompt_shortcut(argv: list[str]) -> list[str]:
-    """`kunji @commit ...` → `kunji run-prompt commit ...`"""
-    if len(argv) > 1 and argv[1].startswith("@") and len(argv[1]) > 1:
-        return [argv[0], "run-prompt", argv[1][1:], *argv[2:]]
+    """`kunji @commit ...` → `kunji run-prompt commit ...`, also after root flags (`--plain`)."""
+    i = 1
+    while i < len(argv) and argv[i] in ("--plain", "--verbose"):
+        i += 1
+    if i < len(argv) and argv[i].startswith("@") and len(argv[i]) > 1:
+        return [*argv[:i], "run-prompt", argv[i][1:], *argv[i + 1 :]]
     return argv
 
 

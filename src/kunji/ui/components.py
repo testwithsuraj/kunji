@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import re
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Any
@@ -35,7 +36,8 @@ from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
-from kunji.ui.theme import get_console, get_err_console, palette
+from kunji.i18n import t
+from kunji.ui.theme import get_console, get_err_console, is_plain, palette
 
 DEFAULT_MAX_WIDTH = 100
 NARROW = 56
@@ -88,6 +90,17 @@ def _as_text(value: Any) -> Text:
     return Text(str(value))
 
 
+def _sentence(text: str) -> str:
+    """`text` with a full stop added when it does not already end like a sentence."""
+    text = text.strip()
+    return text if not text or text[-1] in ".!?…:" else text + "."
+
+
+def _labelled(label: str, value: Any) -> Text:
+    """One `label: value` line, the plain-mode form of a table cell or card row."""
+    return Text.assemble(f"{label}: ", _as_text(value))
+
+
 class Card:
     """Key/value card. Two columns when wide, stacked label/value when narrow."""
 
@@ -104,6 +117,14 @@ class Card:
         self.cap = cap
 
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        if is_plain():
+            if self.title:
+                yield Text(self.title)
+            for label, value in self.rows:
+                yield _labelled(label, value)
+            if self.footer is not None:
+                yield self.footer
+            return
         width = fit(options, self.cap)
         narrow = width < NARROW
         parts: list[RenderableType] = []
@@ -154,6 +175,11 @@ class Frame:
         self.padding = padding  # overrides the width-based default
 
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        if is_plain():
+            if self.title:
+                yield Text(self.title)
+            yield self.renderable
+            return
         width = self.width or fit(options, self.cap)
         narrow = width < NARROW
         body: RenderableType = self.renderable
@@ -226,7 +252,28 @@ class ResponsiveTable:
             used += need[i]
         return sorted(chosen)
 
+    def _plain_lines(self) -> RenderResult:
+        """Every row as `Header: value` lines, a blank line between rows, nothing hidden."""
+        if self.title:
+            yield Text(self.title)
+        if not self.rows:
+            yield Text(self.empty)
+            return
+        for r, row in enumerate(self.rows):
+            if r:
+                yield Text("")
+            for i, column in enumerate(self.columns):
+                value = _as_text(row[i] if i < len(row) else "")
+                if not value.plain:
+                    continue
+                yield _labelled(column.header, value) if column.header else value
+            if r == self.selected:
+                yield Text(t("plain.row.selected"))
+
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        if is_plain():
+            yield from self._plain_lines()
+            return
         width = fit(options, self.cap)
         narrow = width < NARROW
         if not self.rows:
@@ -349,6 +396,8 @@ class Steps:
             yield grid
 
     def __enter__(self) -> Steps:
+        if is_plain():  # no redrawing: each step prints one sentence when it starts and ends
+            return self
         self.live = Live(self, console=self.console, refresh_per_second=12, transient=False)
         self.live.__enter__()
         return self
@@ -368,6 +417,20 @@ class Steps:
 
     def _finish(self, label: str, ok: bool, note: str = "", style: str | None = None) -> None:
         elapsed = time.monotonic() - self.started
+        if is_plain():
+            name, took = label.rstrip(".…: "), fmt_elapsed(elapsed)
+            if style:
+                text = t("plain.step.warned", label=name, elapsed=took)
+            elif ok:
+                text = t("plain.step.done", label=name, elapsed=took)
+            else:
+                text = t("plain.step.failed", label=name, elapsed=took)
+            if note:
+                text += " " + _sentence(note)
+            self.lines.append(Text(text))
+            self.console.print(self.lines[-1])
+            self.current = None
+            return
         mark, mark_style = ("✓", "k.ok") if ok else ("✗", "k.err")
         if style:
             mark_style = style
@@ -387,6 +450,8 @@ class Steps:
     ) -> Any:
         self.current = label
         self.started = time.monotonic()
+        if is_plain():
+            self.console.print(Text(t("plain.step.started", label=label.rstrip(".…: "))))
         try:
             result = fn(*args, **kwargs)
         except Exception as exc:
@@ -465,10 +530,22 @@ class StreamView:
         self.clock = clock
         self.text = ""
         self.label = label
-        self.countdown: int | None = None  # seconds left while waiting out a rate limit
+        self._countdown: int | None = None
+        self.announce: Callable[[str], None] | None = None  # plain mode: say it, don't redraw
         self.started = clock()
         self.spinner = Spinner("dots", style="k.accent")
         self._answer = _LiveAnswer()
+
+    @property
+    def countdown(self) -> int | None:
+        """Seconds left while waiting out a rate limit."""
+        return self._countdown
+
+    @countdown.setter
+    def countdown(self, value: int | None) -> None:
+        if value is not None and self._countdown is None and self.announce:
+            self.announce(t("plain.rate_limited", seconds=value))
+        self._countdown = value
 
     def _shimmers(self, console: Console) -> bool:
         """Off for display.motion = false, NO_COLOR, pipes and terminals without colour."""
@@ -502,6 +579,22 @@ class StreamView:
             yield grid
             return
         yield Tail(Capped(self._answer.update(self.text)))
+
+
+@contextmanager
+def _plain_wait(view: StreamView, console: Console) -> Iterator[None]:
+    console.print(Text(t("plain.waiting")))
+    view.announce = lambda message: console.print(Text(message))
+    yield
+
+
+def stream_live(view: StreamView, console: Console) -> AbstractContextManager[Any]:
+    """The live "Thinking…" view, or in plain mode one sentence and no redrawing.
+
+    Either way the finished answer is printed by the caller afterwards."""
+    if is_plain():
+        return _plain_wait(view, console)
+    return Live(view, console=console, refresh_per_second=12, transient=True)
 
 
 class _LiveAnswer:
@@ -659,6 +752,8 @@ def _can_cut(before: str, after: str) -> bool:
 
 
 def answer(markdown_text: str) -> RenderableType:
+    if is_plain():  # the raw Markdown reads fine aloud; rendered headings and rules do not
+        return Text(markdown_text)
     return Padding(Markdown(markdown_text, code_theme=palette().code_theme), (0, 0, 0, 2))
 
 
@@ -666,6 +761,10 @@ def answer(markdown_text: str) -> RenderableType:
 
 
 def success(message: str, note: str = "") -> None:
+    if is_plain():
+        text = t("plain.success", message=_sentence(message))
+        get_console().print(Text(text + (" " + _sentence(note) if note else "")))
+        return
     line = Text.assemble(("✓ ", "k.ok"), message)
     if note:
         line.append(f"  {note}", style="k.dim")
@@ -673,12 +772,22 @@ def success(message: str, note: str = "") -> None:
 
 
 def warn(message: str, hint: str = "") -> None:
+    if is_plain():
+        get_err_console().print(Text(t("plain.warning", message=_sentence(message)), "k.warn"))
+        if hint:
+            get_err_console().print(Text(_sentence(hint.strip())))
+        return
     get_err_console().print(Text.assemble(("! ", "k.warn"), (message, "k.warn")))
     if hint:
         get_err_console().print(Text("  " + hint, style="k.dim"))
 
 
 def error(message: str, hint: str = "") -> None:
+    if is_plain():
+        get_err_console().print(Text(t("plain.error", message=_sentence(message)), "k.err"))
+        if hint:
+            get_err_console().print(Text(_sentence(hint.strip())))
+        return
     get_err_console().print(Text.assemble(("✗ ", "k.err"), (message, "k.err")))
     if hint:
         get_err_console().print(Text("  " + hint, style="k.dim"))
@@ -706,6 +815,10 @@ def form(
     title: str, fields: Sequence[tuple[str, str]], subtitle: str = "", active: int | None = 0
 ) -> Frame:
     """Read-only form view (used to review values before saving)."""
+    if is_plain():
+        lines: list[RenderableType] = [Text(subtitle)] if subtitle else []
+        lines += [Text(f"{label}: {value}") for label, value in fields]
+        return Frame(Group(*lines), title=title)
     parts: list[RenderableType] = []
     if subtitle:
         parts += [Text(subtitle, style="k.dim"), Text("═══", style="k.dim"), Text("")]

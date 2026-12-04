@@ -20,9 +20,19 @@ from kunji import keystore
 from kunji.catalog import Catalog, fmt_money, refresh_in_background
 from kunji.config import Config
 from kunji.engine import TurnResult, stream_turn
+from kunji.i18n import t
 from kunji.providers import Message, ProviderError, resolve_ref
 from kunji.providers.registry import all_specs, expand_alias, key_for
-from kunji.ui import Column, Frame, ResponsiveTable, answer, fmt_elapsed, get_console, hint
+from kunji.ui import (
+    Column,
+    Frame,
+    ResponsiveTable,
+    answer,
+    fmt_elapsed,
+    get_console,
+    hint,
+    is_plain,
+)
 
 
 @dataclass
@@ -168,7 +178,7 @@ class AnswerColumns:
         self.results = results
 
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
-        if options.max_width < WIDE_MIN or len(self.results) < 2:
+        if is_plain() or options.max_width < WIDE_MIN or len(self.results) < 2:
             for r in self.results:
                 yield Frame(answer(r.text), title=r.ref)
                 yield Padding(meta_line(self.cfg, r), (0, 0, 1, 2))
@@ -214,6 +224,12 @@ def default_refs(cfg: Config, limit: int = 3) -> list[str]:
     return list(dict.fromkeys(refs))[:limit]
 
 
+def _lane_sentence(lane: Lane) -> str:
+    if lane.result:
+        return t("plain.lane.done", ref=lane.ref, elapsed=fmt_elapsed(lane.result.elapsed))
+    return t("plain.lane.failed", ref=lane.ref, reason=_short_reason(lane.error or ""))
+
+
 def collect_lanes(cfg: Config, prompt: str, refs: list[str], *, live: bool = True) -> list[Lane]:
     """Send the prompt to every model at once and wait for all of them.
 
@@ -243,17 +259,29 @@ def collect_lanes(cfg: Config, prompt: str, refs: list[str], *, live: bool = Tru
             lane.error = keystore.redact(str(exc), secret) or type(exc).__name__
 
     threads = [threading.Thread(target=work, args=(lane,), daemon=True) for lane in lanes]
-    if live:
+    if live and is_plain():
+        console = get_console()
+        console.print(Text(t("plain.compare.start", count=len(lanes))))
+        for th in threads:
+            th.start()
+        announced: set[int] = set()
+        while len(announced) < len(lanes):
+            for n, lane in enumerate(lanes):
+                if lane.done and n not in announced:
+                    announced.add(n)
+                    console.print(Text(_lane_sentence(lane)))
+            time.sleep(0.05)
+    elif live:
         with Live(LanesView(lanes), console=get_console(), refresh_per_second=12, transient=False):
-            for t in threads:
-                t.start()
+            for th in threads:
+                th.start()
             while not all(lane.done for lane in lanes):
                 time.sleep(0.05)
     else:
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
     return lanes
 
 

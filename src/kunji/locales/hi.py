@@ -38,6 +38,22 @@ MESSAGES: dict[str, str] = {
     "home.menu.upgrade_note": "{version} तैयार है",
     "home.menu.exit": "बाहर निकलें",
     "home.bye": "अलविदा",
+    # सादा मोड (display.plain, --plain, TERM=dumb)
+    "plain.waiting": "उत्तर का इंतज़ार है।",
+    "plain.rate_limited": (
+        "दर सीमा पूरी हो गई। {seconds} सेकंड में फिर कोशिश होगी। छोड़ने के लिए ctrl+c दबाएँ।"
+    ),
+    "plain.success": "सफल: {message}",
+    "plain.warning": "चेतावनी: {message}",
+    "plain.error": "त्रुटि: {message}",
+    "plain.step.started": "चल रहा है: {label}।",
+    "plain.step.done": "पूरा हुआ: {label}। समय लगा {elapsed}।",
+    "plain.step.failed": "विफल: {label}। समय लगा {elapsed}।",
+    "plain.step.warned": "चेतावनी: {label}। समय लगा {elapsed}।",
+    "plain.row.selected": "यह पंक्ति चुनी हुई है।",
+    "plain.compare.start": "{count} मॉडल से पूछा जा रहा है। हर नतीजा पूरा होते ही दिखेगा।",
+    "plain.lane.done": "{ref} {elapsed} में पूरा हुआ।",
+    "plain.lane.failed": "{ref} विफल रहा: {reason}",
     "project.using": "{name} इस्तेमाल हो रही है ({tokens} tokens)",
     "project.truncated": "{name} {kb} KB से बड़ी है; सिर्फ़ पहले {kb} KB इस्तेमाल होंगे।",
     "project.none": (

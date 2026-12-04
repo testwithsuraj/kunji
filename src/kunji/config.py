@@ -35,6 +35,7 @@ DEFAULTS: dict[str, Any] = {
         "theme": "dark",
         "language": "en",
         "motion": True,
+        "plain": False,
     },
     "budget": {"daily": {}},
     "updates": {"check": True},
@@ -178,6 +179,8 @@ def validate_setting(key: str, value: Any) -> None:
         )
     if key == "display.motion" and not isinstance(value, bool):
         raise ConfigError(f"display.motion must be true or false (got {value!r}).")
+    if key == "display.plain" and not isinstance(value, bool):
+        raise ConfigError(f"display.plain must be true or false (got {value!r}).")
     if key in TIMEOUT_KEYS and _positive_seconds(value) is None:
         raise ConfigError(
             f"{key} must be a positive number of seconds, at most {MAX_TIMEOUT_SECONDS:g} "

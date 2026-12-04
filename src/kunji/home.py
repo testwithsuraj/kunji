@@ -24,7 +24,7 @@ from kunji.keystore import KeyStoreError
 from kunji.prompts import PromptError
 from kunji.providers import ProviderError
 from kunji.providers.registry import all_specs, expand_alias, key_for, parse_ref
-from kunji.ui import Capped, Strip, chip, error, get_console, hint, status_text, success
+from kunji.ui import Capped, Strip, chip, error, get_console, hint, is_plain, status_text, success
 from kunji.ui.fullscreen_form import terminal_size_ok
 from kunji.ui.input import interactive, picker_style
 
@@ -75,11 +75,12 @@ def choice(title: str, value: str, note: str = "") -> questionary.Choice:
 
 
 def form_available() -> bool:
-    """True when a full-screen form can run: a real terminal of at least 40x12 that isn't dumb."""
+    """True when a full-screen form can run: a real terminal of at least 40x12 that isn't dumb,
+    and plain mode is off (a screen reader cannot follow a redrawn screen)."""
     import os
     import shutil
 
-    if not interactive() or os.environ.get("TERM", "") == "dumb":
+    if is_plain() or not interactive() or os.environ.get("TERM", "") == "dumb":
         return False
     size = shutil.get_terminal_size((80, 24))
     return terminal_size_ok(size.columns, size.lines)

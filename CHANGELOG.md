@@ -7,6 +7,12 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Plain mode for screen readers.** `kunji --plain`, `display.plain = true` or a `TERM=dumb`
+  terminal turns off boxes and live views. Answers print once, when they are finished. Statuses
+  are full sentences such as "Finished: Verifying key. Took 1.2s.", and tables, cards and forms
+  become `label: value` lines that show every column at any width. `FORCE_COLOR` keeps
+  colour on in pipes and CI, and `NO_COLOR` still turns it off. A test checks that both themes meet the
+  WCAG AA text contrast of 4.5:1. It has not been tried with NVDA or Orca yet.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

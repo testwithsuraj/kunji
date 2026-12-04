@@ -8,6 +8,7 @@ which made labels unreadable — hex colours look the same everywhere.
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from rich.console import Console
@@ -145,6 +146,33 @@ def apply_theme(name: str) -> str:
     THEME.styles.clear()
     THEME.styles.update(Theme(_styles(_palette)).styles)
     return resolved
+
+
+_plain_flag = False
+_plain_setting = False
+
+
+def set_plain_flag(value: bool = True) -> None:
+    """--plain on the command line: plain output for this run, whatever the config says."""
+    global _plain_flag
+    _plain_flag = value
+
+
+def set_plain_setting(value: object) -> None:
+    """display.plain from the config; anything but a real `true` means off."""
+    global _plain_setting
+    _plain_setting = value is True
+
+
+def is_plain(environ: Mapping[str, str] | None = None) -> bool:
+    """True for screen-reader friendly output: no boxes or live views, tables as lines.
+
+    On when `--plain` is given, `display.plain = true`, or TERM=dumb (a terminal that cannot
+    redraw). Colour is separate: NO_COLOR turns it off and FORCE_COLOR turns it on (Rich reads
+    both).
+    """
+    env = os.environ if environ is None else environ
+    return _plain_flag or _plain_setting or env.get("TERM", "").strip().lower() == "dumb"
 
 
 _console: Console | None = None

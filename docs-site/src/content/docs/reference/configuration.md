@@ -35,6 +35,7 @@ kunji config unset chat.system_prompt      # back to the default
 | `display.max_width` | `100` | Widest that kunji draws content, in columns |
 | `display.theme` | `"dark"` | `"dark"`, `"light"` (for light terminal backgrounds) or `"auto"`. `auto` reads the `COLORFGBG` variable, which only some terminals set, and falls back to dark |
 | `display.motion` | `true` | A soft light moves across "Thinking…" while you wait. `false` keeps it still. Also off when `NO_COLOR` is set or output is not a terminal |
+| `display.plain` | `false` | `true` (or `kunji --plain`, or `TERM=dumb`) turns off boxes and live views: answers print when finished, statuses are full sentences, tables become `label: value` lines. Made for screen readers |
 | `aliases.<name>` | — | Short name for a `provider:model`, usable in `-m`, `/model`, `kunji use`, `default_model` and `fallback`. The provider id wins on a name clash. |
 | `context_limits.<provider:model>` | — | Context window in tokens, for the chat warning at 75% |
 | `budget.daily.<provider>` | — | Daily limit for one provider, in your currency |
