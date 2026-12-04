@@ -18,6 +18,7 @@ from kunji import usage as ledger
 from kunji.attachments import AttachmentError
 from kunji.catalog import fmt_money
 from kunji.config import Config, ConfigError
+from kunji.errors import show_provider_error
 from kunji.history import HistoryError
 from kunji.i18n import t
 from kunji.keystore import KeyStoreError
@@ -104,7 +105,9 @@ class Home:
             fn(*args, **kwargs)
         except typer.Exit:
             pass
-        except (ProviderError, KeyStoreError, PromptError, HistoryError) as exc:
+        except ProviderError as exc:
+            show_provider_error(exc)
+        except (KeyStoreError, PromptError, HistoryError) as exc:
             error(getattr(exc, "message", None) or str(exc), getattr(exc, "hint", ""))
         except (AttachmentError, ConfigError, OSError) as exc:
             error(str(exc))
@@ -398,7 +401,7 @@ class Home:
                 )
             save_models_cache(pid, found)
         except ProviderError as exc:
-            error(exc.message, exc.hint)
+            show_provider_error(exc, spec=specs[pid])
         current = self.cfg.provider_entry(pid).get("default_model", "")
         try:
             model = pick_or_type("Model (type to search)", found, default=current)

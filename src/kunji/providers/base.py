@@ -233,6 +233,21 @@ class Provider(ABC):
         return self.spec.base_url.rstrip("/") + path
 
     def _error_from_response(self, response: httpx.Response) -> ProviderError:
+        exc = self._tag(self._build_response_error(response))
+        try:
+            code = _extract_error_code(response.text)
+        except (httpx.HTTPError, httpx.StreamError):  # the body may have failed to download
+            code = ""
+        if code:
+            exc.extra.setdefault("code", code)
+        return exc
+
+    def _tag(self, exc: ProviderError) -> ProviderError:
+        exc.extra.setdefault("provider_id", self.spec.id)
+        exc.extra.setdefault("provider_name", self.spec.name)
+        return exc
+
+    def _build_response_error(self, response: httpx.Response) -> ProviderError:
         try:
             response.read()
             body_text = response.text
@@ -269,6 +284,9 @@ class Provider(ABC):
         return ProviderError(f"{name} error ({status}): {detail}", status=status)
 
     def _network_error(self, exc: Exception) -> ProviderError:
+        return self._tag(self._build_network_error(exc))
+
+    def _build_network_error(self, exc: Exception) -> ProviderError:
         hint = ""
         if self.spec.id == "ollama" and not isinstance(exc, httpx.ReadTimeout):
             hint = "Is Ollama running? Start it with: ollama serve"
@@ -287,11 +305,13 @@ class Provider(ABC):
                 retryable=True,
                 hint=f"Wait longer with: kunji config set {key} {max(60, int(seconds * 2))}"
                 + (f"   ({hint})" if hint else ""),
+                extra={"kind": "timeout", "config_key": key, "seconds": seconds},
             )
         return ProviderError(
             f"Could not reach {self.spec.name}: {detail}",
             retryable=True,
             hint=hint,
+            extra={"kind": "network"},
         )
 
 
@@ -336,6 +356,24 @@ def _extract_error_message(body: str) -> str:
         if "message" in data:
             return str(data["message"])[:300]
     return body.strip()[:300]
+
+
+def _extract_error_code(body: str) -> str:
+    """The machine-readable error code or type (e.g. insufficient_quota), if the body has one."""
+    try:
+        data = json.loads(body) if body else None
+    except json.JSONDecodeError:
+        return ""
+    if isinstance(data, list) and data:
+        data = data[0]
+    err = data.get("error", data) if isinstance(data, dict) else None
+    if not isinstance(err, dict):
+        return ""
+    for name in ("code", "type", "status"):
+        value = err.get(name)
+        if isinstance(value, str) and value:
+            return value[:100]
+    return ""
 
 
 _SSE_LINE_BREAK = re.compile(r"\r\n|\r|\n")

@@ -37,6 +37,7 @@ from kunji.config import (
     data_dir,
     validate_setting,
 )
+from kunji.errors import show_provider_error
 from kunji.i18n import set_language, t
 from kunji.keystore import KeyStoreError, mask
 from kunji.network import proxy_status, redact_value
@@ -472,7 +473,7 @@ def compare(
     try:
         refs = list(dict.fromkeys(expand_alias(cfg, m) for m in model or [])) or default_refs(cfg)
     except ProviderError as exc:
-        error(exc.message, exc.hint)
+        show_provider_error(exc)
         raise typer.Exit(2) from exc
     if len(refs) < 1:
         error("No models to compare.", "Add providers with: kunji keys add   or pass -m a -m b")
@@ -851,7 +852,7 @@ def keys_test(provider: str = typer.Argument(None, help="Only test this provider
         hint("No providers to test. Add one: kunji keys add")
         return
     failures = 0
-    hints: list[tuple[str, str]] = []
+    failed: list[tuple[ProviderSpec, ProviderError]] = []
     with Steps() as steps:
         for pid in targets:
             spec = get_spec(cfg, pid)
@@ -865,12 +866,11 @@ def keys_test(provider: str = typer.Argument(None, help="Only test this provider
                 steps.run(spec.name, prov.list_models, done=lambda m: f"{len(m)} models")
             except ProviderError as exc:
                 failures += 1
-                if exc.hint:
-                    hints.append((spec.name, exc.hint))
+                failed.append((spec, exc))
             finally:
                 prov.close()
-    for name, text in hints:
-        warn(f"{name}: {text}")
+    for spec, exc in failed:
+        show_provider_error(exc, spec=spec)
     if failures:
         raise typer.Exit(1)
 
@@ -2183,7 +2183,7 @@ def main() -> None:
         error(str(exc))
         sys.exit(1)
     except ProviderError as exc:
-        error(exc.message, exc.hint)
+        show_provider_error(exc)
         sys.exit(1)
     except KeyStoreError as exc:
         error(str(exc), exc.hint)

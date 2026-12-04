@@ -20,9 +20,20 @@ from kunji import keystore
 from kunji.catalog import Catalog, fmt_money, refresh_in_background
 from kunji.config import Config
 from kunji.engine import TurnResult, stream_turn
-from kunji.providers import Message, ProviderError, resolve_ref
+from kunji.errors import provider_error_card
+from kunji.providers import Message, ProviderError, ProviderSpec, resolve_ref
 from kunji.providers.registry import all_specs, expand_alias, key_for
-from kunji.ui import Column, Frame, ResponsiveTable, answer, fmt_elapsed, get_console, hint
+from kunji.ui import (
+    Column,
+    ErrorCard,
+    Frame,
+    ResponsiveTable,
+    answer,
+    fmt_elapsed,
+    get_console,
+    get_err_console,
+    hint,
+)
 
 
 @dataclass
@@ -33,6 +44,7 @@ class Lane:
     result: TurnResult | None = None
     error: str | None = None
     error_hint: str = ""
+    card: ErrorCard | None = None
 
     @property
     def done(self) -> bool:
@@ -225,6 +237,8 @@ def collect_lanes(cfg: Config, prompt: str, refs: list[str], *, live: bool = Tru
 
     def work(lane: Lane) -> None:
         secret: str | None = None
+        spec: ProviderSpec | None = None
+        model: str | None = None
         try:
             spec, model = resolve_ref(cfg, lane.ref)
             secret = key_for(spec)[0]
@@ -237,8 +251,12 @@ def collect_lanes(cfg: Config, prompt: str, refs: list[str], *, live: bool = Tru
                 on_text=lambda t: setattr(lane, "chars", lane.chars + len(t)),
             )
         except ProviderError as exc:
-            lane.error = keystore.redact(exc.message, secret)
+            # `lane.error` marks the lane done, so everything else is set before it
             lane.error_hint = exc.hint
+            lane.card = provider_error_card(
+                exc, spec=spec, model=model, secret=secret, label=lane.ref
+            )
+            lane.error = keystore.redact(exc.message, secret)
         except Exception as exc:  # noqa: BLE001 - one lane failing must not break the others
             lane.error = keystore.redact(str(exc), secret) or type(exc).__name__
 
@@ -298,10 +316,10 @@ def run_compare(cfg: Config, prompt: str, refs: list[str]) -> list[Lane]:
     lanes = collect_lanes(cfg, prompt, refs)
     console.print()
 
-    for lane in lanes:
-        if lane.error_hint:
-            hint(f"  {lane.ref}: {lane.error_hint}")
-    if any(lane.error_hint for lane in lanes):
+    cards = [lane.card for lane in lanes if lane.card is not None]
+    for card in cards:
+        get_err_console().print(card)
+    if cards:
         console.print()
 
     answered = [lane.result for lane in lanes if lane.result and lane.result.text]

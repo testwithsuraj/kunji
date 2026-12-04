@@ -40,6 +40,41 @@ MESSAGES: dict[str, str] = {
     "home.menu.upgrade_note": "{version} is ready",
     "home.menu.exit": "Exit",
     "home.bye": "bye",
+    # Error cards
+    "errors.try": "Try",
+    "errors.details": "Details",
+    "errors.provider": "the provider",
+    "errors.model": "that name",
+    "errors.auth.title": "Key rejected",
+    "errors.auth.reason": (
+        "{name} did not accept your API key. It may be wrong, expired or revoked."
+    ),
+    "errors.notfound.title": "Model not found",
+    "errors.notfound.reason": "{name} has no model called {model}.",
+    "errors.notfound.close": "Close matches: {matches}.",
+    "errors.credits.title": "Out of credits",
+    "errors.credits.reason": "{name} says this account has no credits or quota left.",
+    "errors.rate.title": "Rate limit reached",
+    "errors.rate.reason": "{name} is limiting your requests. Wait a moment and try again.",
+    "errors.rate.reason_wait": "{name} is limiting your requests. Wait {wait} and try again.",
+    "errors.context.title": "Conversation too long",
+    "errors.context.reason": (
+        "The conversation is longer than {name} accepts for this model. Drop the last turn, "
+        "start a new chat, or pick a model with a larger context window."
+    ),
+    "errors.timeout.title": "No answer in time",
+    "errors.timeout.reason": "{name} did not answer within {seconds} s.",
+    "errors.dns.title": "Cannot find the server",
+    "errors.dns.reason": "The address for {name} could not be looked up. Check your connection.",
+    "errors.proxy.title": "Proxy problem",
+    "errors.proxy.reason": "The connection to {name} failed at the proxy. Check the proxy setting.",
+    "errors.network.title": "Cannot connect",
+    "errors.network.reason": "Could not connect to {name}. Check your connection.",
+    "errors.server.title": "Provider error",
+    "errors.server.reason": "{name} had a problem on its side. This is usually temporary.",
+    "errors.other.title": "Request failed",
+    "errors.budget.title": "Daily budget reached",
+    "errors.budget.reason": "You have used {spent} of {limit} today for {scope}.",
     "project.using": "using {name} ({tokens} tokens)",
     "project.truncated": "{name} is longer than {kb} KB; only the first {kb} KB are used.",
     "project.none": (

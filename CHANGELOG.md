@@ -7,6 +7,13 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Clearer error screens.** Provider, network and budget errors in chat, `kunji ask`,
+  `kunji compare` and `kunji keys test` now show one card: what happened, why, a **Try** line
+  with the exact command to run next (for example `kunji keys add openai`, `/model openai:...`
+  or `kunji config set network.timeout 360`), and the provider's own message as dimmed
+  details with keys masked. Covered cases: key rejected, model not found (with close matches),
+  rate limit (with the wait time), out of credits, timeouts, DNS and proxy problems, conversation
+  too long, provider outages and the daily budget limit.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

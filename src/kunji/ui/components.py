@@ -134,6 +134,59 @@ class Card:
         )
 
 
+class ErrorCard:
+    """What happened, why, and what to do next. `tries` are exact commands; `details` is dim.
+
+    Callers pass already translated text and already redacted details.
+    """
+
+    def __init__(
+        self,
+        title: str,
+        reason: str = "",
+        tries: Sequence[str] = (),
+        details: str = "",
+        try_label: str = "Try",
+        details_label: str = "Details",
+        cap: int | None = None,
+    ):
+        self.title = title
+        self.reason = reason
+        self.tries = list(tries)
+        self.details = details
+        self.try_label = try_label
+        self.details_label = details_label
+        self.cap = cap
+
+    def _labelled(self, label: str, value: str, style: str, width: int) -> RenderableType:
+        if width < NARROW:
+            return Group(Text(label, style="k.label"), Text(value, style=style))
+        grid = Table.grid(padding=(0, 2))
+        grid.add_column(style="k.label", width=max(len(self.try_label), len(self.details_label)))
+        grid.add_column(overflow="fold")
+        grid.add_row(label, Text(value, style=style))
+        return grid
+
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        width = fit(options, self.cap)
+        parts: list[RenderableType] = [Text.assemble(("\u2717 ", "k.err"), (self.title, "bold"))]
+        if self.reason:
+            parts.append(Text(self.reason))
+        if self.tries or self.details:
+            parts.append(Text(""))
+        for command in self.tries:
+            parts.append(self._labelled(self.try_label, command, "k.accent", width))
+        if self.details:
+            parts.append(self._labelled(self.details_label, self.details, "k.dim", width))
+        yield Panel(
+            Group(*parts),
+            box=box.SQUARE,
+            border_style="k.err",
+            padding=(0, 1),
+            width=width,
+        )
+
+
 class Frame:
     """A thin square border around anything, with an optional chip title."""
 
