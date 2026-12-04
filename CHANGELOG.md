@@ -7,6 +7,12 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Encrypted key file for systems without a keychain.** `kunji keys migrate --to file` keeps
+  your API keys in `data/keys.enc`, encrypted with a passphrase you choose (asked once per
+  session, or taken from `KUNJI_KEYS_PASSPHRASE` for scripts; never stored). The file is private
+  to you, and a wrong passphrase gives a clear error without touching it. `--to keychain` moves
+  keys back, and `kunji doctor` suggests the file when no keychain is found. Limits are
+  explained in `docs/PRIVACY.md`.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

@@ -477,6 +477,7 @@ def compare(
     if len(refs) < 1:
         error("No models to compare.", "Add providers with: kunji keys add   or pass -m a -m b")
         raise typer.Exit(2)
+    keystore.unlock()  # one passphrase prompt, before the lane threads start
     text = " ".join(prompt)
     if as_json:
         lanes = collect_lanes(cfg, text, refs, live=False)
@@ -664,6 +665,8 @@ def keys_add(
     spec = get_spec(cfg, pid)
 
     key: str | None = None
+    if spec.needs_key and not key_stdin:
+        keystore.unlock()  # ask for the file passphrase before any spinner starts
     if spec.needs_key:
         if key_stdin:
             key = sys.stdin.readline().strip()
@@ -761,7 +764,11 @@ def keys_list(
             state, where = "LOCAL", "—"
         elif key:
             state = "ENV" if source.startswith("env:") else "KEY SET"
-            where = source.replace("env:", "") if source.startswith("env:") else "keychain"
+            where = (
+                source.replace("env:", "")
+                if source.startswith("env:")
+                else (t("keys.where.file") if source == "file" else "keychain")
+            )
         else:
             state, where = "MISSING", "—"
         if as_json:
@@ -828,10 +835,59 @@ def keys_remove(
     if _default_ref(cfg).startswith(f"{spec.id}:"):
         cfg.set("default_model", "")
     cfg.save()
-    success(f"Removed {spec.name}", "key deleted from keychain" if removed else "no stored key")
+    success(
+        f"Removed {spec.name}",
+        t("keys.remove.deleted", store=keystore.backend_name())
+        if removed
+        else t("keys.remove.none"),
+    )
     _, source = key_for(spec)
     if source.startswith("env:"):
         warn(f"A key is still set in the environment ({source[4:]}).")
+
+
+@keys_app.command("migrate")
+def keys_migrate(
+    to: str = typer.Option(..., "--to", help=t("keys.migrate.opt_to")),
+) -> None:
+    """Move your stored keys between the OS keychain and the encrypted file (data/keys.enc)."""
+    to = to.strip().lower()
+    if to not in keystore.BACKENDS:
+        error(t("keys.migrate.unknown", to=to), t("keys.migrate.unknown_hint"))
+        raise typer.Exit(1)
+    cfg = load_config()
+    if keystore.configured_backend() == to:
+        hint(t("keys.migrate.already", store=keystore.backend_name()))
+        return
+    if to == "file":
+        require_interactive_or_env()
+    moved, missing = keystore.migrate(list(all_specs(cfg)), to)
+    cfg.set("keys.backend", to)
+    cfg.save()  # the old copies stay until the new backend is saved
+    kept = keystore.remove_old_copies(moved, to) if moved else []
+    keystore.forget_passphrase()
+    if not moved:
+        detail = t("keys.migrate.none_found")
+    elif kept:
+        detail = t("keys.migrate.kept_old", names=", ".join(kept))
+    else:
+        detail = t("keys.migrate.removed_old")
+    success(
+        t("keys.migrate.moved_one", count=1, store=keystore.backend_name())
+        if len(moved) == 1
+        else t("keys.migrate.moved", count=len(moved), store=keystore.backend_name()),
+        detail,
+    )
+    if missing and moved:
+        hint("  " + t("keys.migrate.missing", names=", ".join(missing)))
+
+
+def require_interactive_or_env() -> None:
+    if not os.environ.get(keystore.PASSPHRASE_ENV):
+        require_interactive(
+            t("keys.migrate.choose_passphrase"),
+            t("keys.migrate.or_set_env", env=keystore.PASSPHRASE_ENV),
+        )
 
 
 @keys_app.command("test")
@@ -1968,7 +2024,24 @@ def _doctor_checks(
                 json_detail=_private(str(exc)),
             )
         )
-    if keystore.backend_available():
+    if keystore.configured_backend() == "file":
+        path = keystore.keys_file()
+        problem = None
+        if path.exists() and os.name == "posix" and path.stat().st_mode & 0o077:
+            problem = t("doctor.keys.file_perms", path=str(path))
+        add(
+            DoctorCheck(
+                "keychain",
+                t("doctor.keys.file_label"),
+                "fail" if problem else "ok",
+                problem,
+                None,
+                bool(problem),
+                "warn",
+                json_detail="encrypted file",
+            )
+        )
+    elif keystore.backend_available():
         backend = keystore.backend_name()
         starting(f"Keychain: {backend}")
         try:
@@ -2000,7 +2073,7 @@ def _doctor_checks(
                 "No OS keychain found",
                 "fail",
                 None,
-                "use environment variables for keys",
+                t("doctor.keys.recommend_file"),
                 True,
                 "warn",
             )

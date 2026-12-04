@@ -25,7 +25,8 @@ server.
 
 ## What stays on your machine
 
-- API keys — in your OS keychain.
+- API keys — in your OS keychain, or, if you choose `keys.backend = "file"`, encrypted in
+  `data/keys.enc` (see "Encrypted key file" below).
 - Settings, usage ledger, chat input history, caches — in your user folders
   (`kunji config path`). Delete them any time.
 - Saved chats — in `data/chats/` (one file per chat, with the model, token counts, cost and time
@@ -60,3 +61,23 @@ server.
 
 A random UUID created on first use (`data/install_id`). It is not derived from your
 hardware or account and can be deleted at any time; a new one is created.
+
+## Encrypted key file
+
+If your system has no OS keychain (a headless server, a minimal container), run
+`kunji keys migrate --to file`. Keys then live in `data/keys.enc`, encrypted with AES-256-GCM
+under a key derived from your passphrase with scrypt (n=2^17, r=8, p=1, random salt). The file
+is created with permissions `0600` and is rewritten atomically, so a crash never leaves half a
+file.
+
+The passphrase is asked once per session, or read from `KUNJI_KEYS_PASSPHRASE` for scripts. It is
+never written to disk. A wrong passphrase gives an error and leaves the file untouched.
+
+What this protects against: someone who copies the file (a backup, a stolen disk, a shared
+folder) and does not know the passphrase. Its strength depends on your passphrase.
+
+What it does not protect against: malware or another process running as you (it can read the
+passphrase from memory, the environment or your keystrokes), anyone who knows the passphrase,
+and a weak passphrase. If you lose the passphrase the keys cannot be recovered; add them again.
+`KUNJI_KEYS_PASSPHRASE` is visible to every process in that environment, so prefer the prompt on
+shared machines. The OS keychain is the better choice where one exists.

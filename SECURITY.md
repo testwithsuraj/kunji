@@ -34,6 +34,10 @@ who already controls your user account.
 
 - Stored with [`keyring`](https://pypi.org/project/keyring/) in the OS credential store;
   environment variables are supported for CI.
+- Optionally (`keys.backend = "file"`, for systems without a keychain), keys are kept in
+  `data/keys.enc`: scrypt-derived AES-256-GCM, mode `0600`, atomic writes, passphrase never
+  stored. It protects a copied file, not a compromised user account. Details and limits are in
+  [docs/PRIVACY.md](docs/PRIVACY.md#encrypted-key-file).
 - Never written to `config.toml`; error messages are scrubbed with `keystore.redact()`.
 - Tracebacks never print local variables (Typer pretty exceptions are disabled).
 - Keys are only sent over HTTPS to their own provider (plain HTTP is allowed only for local
