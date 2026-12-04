@@ -34,6 +34,7 @@ dependencies = [
   "tomli-w>=1.0",
   "cryptography>=42",
   "pyperclip",
+  "jsonschema>=4",
 ]
 
 [project.optional-dependencies]

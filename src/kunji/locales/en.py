@@ -40,6 +40,20 @@ MESSAGES: dict[str, str] = {
     "home.menu.upgrade_note": "{version} is ready",
     "home.menu.exit": "Exit",
     "home.bye": "bye",
+    "ask.json.both": "Use either --json or --json-schema, not both.",
+    "ask.json.invalid": "{model} did not return valid JSON after a retry.",
+    "ask.json.schema_unreadable": "Cannot read schema file {path}: {error}",
+    "ask.json.schema_not_json": "{path} is not valid JSON: {error}",
+    "ask.json.schema_not_object": "{path} must hold a JSON Schema object.",
+    "ask.json.schema_invalid": "{path} is not a valid JSON Schema: {error}",
+    "ask.json.no_schema": "{provider} cannot enforce a JSON Schema.",
+    "ask.json.no_schema_hint": "Use --json for any JSON object, or pick another provider.",
+    "ask.json.unsupported": (
+        "{model} does not support structured JSON output. Provider said: {message}"
+    ),
+    "ask.json.unsupported_hint": "Try another model or provider, or use plain `kunji ask`.",
+    "ask.json.anthropic_object": "Anthropic needs a schema whose top level is an object.",
+    "ask.json.anthropic_object_hint": 'Wrap it, e.g. {{"type": "object", "properties": {{...}}}}',
     "project.using": "using {name} ({tokens} tokens)",
     "project.truncated": "{name} is longer than {kb} KB; only the first {kb} KB are used.",
     "project.none": (

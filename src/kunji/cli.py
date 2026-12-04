@@ -418,9 +418,20 @@ def ask(
     file: list[str] = FILE_OPTION,
     raw: bool = typer.Option(False, "--raw", help="Plain text output (default when piped)."),
     system_file: SystemFileOption = None,
+    json_schema: str = typer.Option(
+        None,
+        "--json-schema",
+        help="Answer with JSON that matches this JSON Schema file. Only the JSON is printed.",
+    ),
+    as_json: bool = typer.Option(
+        False, "--json", help="Answer with any JSON object. Only the JSON is printed."
+    ),
     no_project: NoProjectOption = False,
 ) -> None:
     """One question, one answer. Works with pipes: [dim]npm test 2>&1 | kunji ask "fix this"[/]"""
+    if json_schema and as_json:
+        error(t("ask.json.both"))
+        raise typer.Exit(2)
     system = resolve_system(system, system_file)
     cfg = load_config()
     question = " ".join(prompt or []).strip()
@@ -432,7 +443,48 @@ def ask(
     system, found = project.apply(cfg, system, no_project)
     if found and sys.stdout.isatty() and not raw:
         hint("  " + project.describe(found))
+    if json_schema or as_json:
+        _ask_json(cfg, content, model, system, images, json_schema)
+        return
     one_shot(cfg, content, model, system, raw, images)
+
+
+def _ask_json(
+    cfg: Config,
+    content: str,
+    model: str | None,
+    system: str | None,
+    images: list[ImagePart],
+    schema_path: str | None,
+) -> None:
+    """Print only a JSON answer that passed local validation; exit 4 if it never does."""
+    from kunji import structured
+    from kunji.engine import stream_turn
+    from kunji.providers.base import StructuredOutput
+
+    try:
+        schema = structured.load_schema(schema_path) if schema_path else None
+    except structured.SchemaError as exc:
+        error(str(exc))
+        raise typer.Exit(2) from exc
+    spec, model_id = resolve_ref(cfg, model)
+    base = system if system is not None else str(cfg.get("chat.system_prompt") or "")
+    sys_prompt = f"{base}\n\n{structured.JSON_RULE}".strip()
+
+    def run(messages: list[Message], wanted: StructuredOutput) -> str:
+        result = stream_turn(cfg, spec, model_id, messages, sys_prompt, structured=wanted)
+        if result.interrupted:
+            raise KeyboardInterrupt  # cancelled: do not validate or retry a partial answer
+        return result.text
+
+    try:
+        value = structured.ask_structured(
+            run, Message("user", content, images=list(images)), schema
+        )
+    except structured.InvalidAnswer as exc:
+        error(t("ask.json.invalid", model=f"{spec.id}:{model_id}"), str(exc))
+        raise typer.Exit(structured.EXIT_INVALID) from exc
+    sys.stdout.write(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
 
 @app.command("run-prompt", hidden=True)

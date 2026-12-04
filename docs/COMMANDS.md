@@ -31,6 +31,8 @@ all its options.
 | `kunji ask -f app.py "What does this do?"` | Ask about a file |
 | `kunji ask -f error.png "What's wrong here?"` | Ask about an image (PNG, JPEG, WebP or GIF; needs a vision model) |
 | `kunji ask --system-file persona.txt "hello"` | One question with the system prompt read from a file (same rules as `kunji chat --system-file`) |
+| `kunji ask --json-schema invoice.json "Extract the fields" < invoice.txt` | Answer with JSON that matches the JSON Schema in `invoice.json`; only the JSON goes to stdout, so it pipes into `jq`. OpenAI-compatible providers (including Gemini) get `response_format: json_schema`; Anthropic is forced to call a tool with your schema. The answer is checked locally; if it fails, the model gets the error and one more try, then kunji exits 4. Providers that cannot enforce a schema (DeepSeek) and models that reject structured output give a clear error. Exits 2 for an unreadable or invalid schema |
+| `kunji ask --json "List three colours"` | Same, for any valid JSON object (no schema). Can't be combined with `--json-schema` |
 | `npm test 2>&1 \| kunji ask "Why does this fail?"` | Send any command's output |
 
 ### Inside a chat

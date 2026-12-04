@@ -13,7 +13,7 @@ from kunji import usage as ledger
 from kunji.catalog import Catalog
 from kunji.config import Config
 from kunji.providers import Message, ProviderError, ProviderSpec, Usage, make_provider
-from kunji.providers.base import estimate_tokens
+from kunji.providers.base import StructuredOutput, estimate_tokens
 from kunji.providers.registry import expand_alias, get_spec, key_for, parse_ref
 
 
@@ -43,6 +43,7 @@ def stream_turn(
     transport: httpx.BaseTransport | None = None,
     record: bool = True,
     on_wait: Callable[[int], None] | None = None,
+    structured: StructuredOutput | None = None,
 ) -> TurnResult:
     """Run one turn. With `on_wait`, a 429 that carries a short Retry-After is waited out
     (calling `on_wait(seconds_left)` every second) and the same request is retried once."""
@@ -60,7 +61,9 @@ def stream_turn(
     with make_provider(spec, transport=transport, cfg=cfg) as provider:
         while True:
             try:
-                for event in provider.stream(model, messages, system=system, max_tokens=max_tokens):
+                for event in provider.stream(
+                    model, messages, system=system, max_tokens=max_tokens, structured=structured
+                ):
                     if event.text:
                         parts.append(event.text)
                         if on_text:

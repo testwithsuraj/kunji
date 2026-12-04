@@ -8,17 +8,20 @@ from typing import Any
 
 import httpx
 
+from kunji.i18n import t
 from kunji.providers.base import (
     Message,
     Provider,
     ProviderError,
     StreamEvent,
+    StructuredOutput,
     Usage,
     iter_sse_data,
     token_count,
 )
 
 ANTHROPIC_VERSION = "2023-06-01"
+STRUCTURED_TOOL = "kunji_output"
 
 
 def _count(usage: dict[str, Any], start: dict[str, Any], name: str) -> int:
@@ -68,6 +71,7 @@ class AnthropicProvider(Provider):
         messages: list[Message],
         system: str = "",
         max_tokens: int = 4096,
+        structured: StructuredOutput | None = None,
     ) -> Iterator[StreamEvent]:
         body: dict[str, Any] = {
             "model": model,
@@ -77,6 +81,26 @@ class AnthropicProvider(Provider):
         }
         if system:
             body["system"] = system
+        if structured is not None:
+            schema = structured.schema if structured.schema is not None else {"type": "object"}
+            if schema.get("type") != "object":
+                raise ProviderError(
+                    t("ask.json.anthropic_object"),
+                    hint=t("ask.json.anthropic_object_hint"),
+                )
+            # Tool-forced output: the model must "call" this tool, and its input is the answer.
+            body["tools"] = [
+                {
+                    "name": STRUCTURED_TOOL,
+                    "description": "Return the answer as JSON.",
+                    "input_schema": schema,
+                }
+            ]
+            body["tool_choice"] = {
+                "type": "tool",
+                "name": STRUCTURED_TOOL,
+                "disable_parallel_tool_use": True,
+            }
         try:
             with self.client.stream(
                 "POST", self._url("/v1/messages"), json=body, headers=self._headers()
@@ -101,6 +125,8 @@ class AnthropicProvider(Provider):
                 delta = obj.get("delta") or {}
                 if delta.get("type") == "text_delta" and delta.get("text"):
                     yield StreamEvent(text=delta["text"])
+                elif delta.get("type") == "input_json_delta" and delta.get("partial_json"):
+                    yield StreamEvent(text=delta["partial_json"])
             elif kind == "message_delta":
                 # message_start carries the input counts; message_delta usage is cumulative
                 # and may repeat them, so prefer its values when present.

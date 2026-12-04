@@ -5,6 +5,7 @@ from kunji.providers.base import (
     ProviderError,
     ProviderSpec,
     StreamEvent,
+    StructuredOutput,
     Usage,
 )
 from kunji.providers.registry import (
@@ -26,6 +27,7 @@ __all__ = [
     "ProviderError",
     "ProviderSpec",
     "StreamEvent",
+    "StructuredOutput",
     "Usage",
     "all_specs",
     "get_spec",

@@ -7,6 +7,12 @@ All notable changes are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- **`kunji ask --json-schema schema.json` and `--json`.** Get a JSON answer for scripts: only the
+  JSON is printed, so it pipes into `jq`. The schema is sent the way each provider expects
+  (`response_format` for OpenAI-compatible providers including Gemini, a forced tool call for
+  Anthropic) and the answer is checked locally. An invalid answer is sent back once with the
+  error, then kunji exits 4. `--json` accepts any JSON object. Providers or models that cannot
+  do structured output give a clear error. Adds the `jsonschema` dependency.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off
