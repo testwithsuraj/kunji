@@ -15,6 +15,11 @@ All notable changes are listed here. The format follows
   from the configuration docs.
 
 ### Added
+- **Dependency vulnerability scanning and an SBOM.** CI now runs `pip-audit` and fails when a
+  dependency has a known vulnerability with a fixed version. Each release includes a CycloneDX
+  SBOM (`kunji-<version>.cdx.json`) that lists kunji's runtime dependencies as resolved on Linux
+  x64 (other platforms' binaries may differ), and
+  `SECURITY.md` says how quickly binaries are rebuilt for dependency fixes.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

@@ -91,6 +91,35 @@ jobs:
           name: dist
           path: dist/
 
+  # CycloneDX SBOM of kunji's runtime dependencies as resolved on Linux x64 (Python 3.12); attached
+  # to the release. The binaries resolve their own dependencies per platform, so it can differ.
+  sbom:
+    needs: verify
+    if: needs.verify.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Generate the SBOM
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          python -m pip install cyclonedx-bom==9.0.2
+          python -m venv --without-pip "$RUNNER_TEMP/sbom-env"
+          python -m pip --python "$RUNNER_TEMP/sbom-env/bin/python" install .
+          mkdir out
+          cyclonedx-py environment "$RUNNER_TEMP/sbom-env" --pyproject pyproject.toml \
+            --of JSON --sv 1.6 -o "out/kunji-${VERSION}.cdx.json"
+          python scripts/stamp_sbom.py "out/kunji-${VERSION}.cdx.json" "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: out/*.cdx.json
+
   # Required standalone binaries. To add a platform, add a line to the matrix.
   binaries:
     needs: verify
@@ -177,15 +206,13 @@ jobs:
           skip-existing: true
 
   github-release:
-    needs: [verify, dist, binaries, publish-pypi]
-    # On a fork PyPI is skipped, so only the required binaries are needed; the public Release
-    # step below is skipped there.
-    needs: [verify, dist, binaries, binaries-macos, publish-pypi]
+    needs: [verify, dist, sbom, binaries, binaries-macos, publish-pypi]
     # Runs even if the optional macOS build failed. On a fork PyPI is skipped, so it only needs
     # the required binaries; the public Release step below is skipped there.
     if: >-
       ${{ always() && needs.verify.outputs.release == 'true' && needs.dist.result == 'success' &&
       needs.binaries.result == 'success' &&
+      needs.sbom.result == 'success' &&
       (needs.publish-pypi.result == 'success' ||
       (github.repository != 'testwithsuraj/kunji' && needs.publish-pypi.result == 'skipped')) }}
     runs-on: ubuntu-latest
