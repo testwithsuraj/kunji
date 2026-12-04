@@ -116,7 +116,12 @@ class Home:
     def configured(self) -> list[str]:
         out = []
         for pid, spec in all_specs(self.cfg).items():
-            if self.cfg.provider_entry(pid) or (spec.needs_key and key_for(spec)[0]):
+            keyless_custom = spec.custom and not spec.needs_key  # e.g. saved by providers scan
+            if (
+                self.cfg.provider_entry(pid)
+                or keyless_custom
+                or (spec.needs_key and key_for(spec)[0])
+            ):
                 out.append(pid)
         return out
 
@@ -152,7 +157,9 @@ class Home:
         if not self.configured():
             hint("  " + t("home.welcome"))
             self.console.print()
-            self.run_safely(self._keys_add)
+            self.run_safely(self._scan_local)
+            if not self.configured():
+                self.run_safely(self._keys_add)
         while True:
             action = select(t("home.menu.question"), self.main_choices())
             self._prune_for(action)
@@ -408,6 +415,15 @@ class Home:
             from kunji.cli import use
 
             self.run_safely(use, f"{pid}:{model.strip()}")
+
+    def _scan_local(self) -> None:
+        """First-run step: look for local servers, but only if the user says yes."""
+        from kunji.cli import providers_scan
+        from kunji.ui.input import confirm
+
+        if interactive() and confirm(t("scan.first_run"), default=False):
+            providers_scan(yes=False)
+            self.console.print()
 
     def _keys_add(self) -> None:
         from kunji.cli import keys_add

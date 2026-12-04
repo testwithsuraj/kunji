@@ -16,6 +16,10 @@ kunji keys add lmstudio
 kunji chat -m lmstudio:<model>
 ```
 
+Running Ollama, LM Studio, llama.cpp, vLLM or Jan? `kunji providers scan` finds them on this
+computer (`127.0.0.1` only, and only when you run it), shows how many models each has, and offers
+to save each one. `--yes` saves them all.
+
 - **id** (`lmstudio`): your short name, lowercase letters, numbers and dashes.
 - **`--base-url`**: the address that ends in `/v1` (the part before `/chat/completions`).
 - **`--no-key`**: use this if the server doesn't need a key. Otherwise `kunji keys add <id>`

@@ -995,6 +995,76 @@ def providers_add(
     success(f"Added {name or provider_id}", "next: kunji keys add " + provider_id)
 
 
+@providers_app.command("scan")
+def providers_scan(
+    yes: bool = typer.Option(False, "--yes", "-y", help="Save every server found, without asking."),
+) -> None:
+    """Look for local model servers (Ollama, LM Studio, llama.cpp, vLLM, Jan) on this computer."""
+    from kunji import scan as scanner
+
+    cfg = load_config()
+    hint(t("scan.start"))
+    found = scanner.scan()
+    if not found:
+        warn(t("scan.none"), t("scan.none_hint"))
+        return
+    specs = all_specs(cfg)
+    known_urls = {
+        s.base_url.rstrip("/").replace("//localhost", "//127.0.0.1"): s for s in specs.values()
+    }
+    rows = []
+    for item in found:
+        existing = known_urls.get(item.base_url)
+        state = t("scan.state.saved", id=existing.id) if existing else t("scan.state.new")
+        rows.append([item.server.name, str(item.server.port), str(item.models), state])
+    get_console().print(
+        ResponsiveTable(
+            [
+                Column(t("scan.col.server"), min_width=8),
+                Column(t("scan.col.port"), priority=2, min_width=5),
+                Column(t("scan.col.models"), min_width=6),
+                Column(t("scan.col.status"), priority=1, min_width=8),
+            ],
+            rows,
+            title=t("scan.title"),
+        )
+    )
+    todo = [f for f in found if f.base_url not in known_urls]
+    if not todo:
+        return
+    interactive = sys.stdin.isatty() and sys.stdout.isatty()
+    if not yes and not interactive:
+        hint(t("scan.save_hint"))
+        return
+    _save_scanned(cfg, todo, set(specs), yes)
+
+
+def _save_scanned(cfg: Config, todo: list, taken: set[str], yes: bool) -> None:
+    """Save each found server as a custom provider, asking first unless --yes."""
+    from kunji.ui.input import confirm
+
+    saved = 0
+    for item in todo:
+        pid = item.server.id
+        n = 2
+        while pid in taken:  # the id is used by another endpoint: keep that one, pick a free id
+            pid = f"{item.server.id}-{n}"
+            n += 1
+        if not valid_provider_id(pid):
+            continue
+        if not yes and not confirm(t("scan.ask", name=item.server.name), default=True):
+            continue
+        cfg.set(
+            f"custom_providers.{pid}",
+            {"name": item.server.name, "base_url": item.base_url, "needs_key": False},
+        )
+        taken.add(pid)
+        saved += 1
+        success(t("scan.saved", name=item.server.name), t("scan.next", id=pid))
+    if saved:
+        cfg.save()
+
+
 @providers_app.command("remove")
 def providers_remove(provider_id: str = typer.Argument(...)) -> None:
     """Remove a custom server."""

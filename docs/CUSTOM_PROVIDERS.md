@@ -23,6 +23,17 @@ kunji providers add local-llm \
   --no-key
 ```
 
+## Find local servers automatically
+
+```bash
+kunji providers scan
+```
+
+Checks `127.0.0.1` for Ollama (11434), LM Studio (1234), llama.cpp (8080), vLLM (8000) and Jan
+(1337) by calling `GET /v1/models`, lists the model counts, and offers to save each one. Add
+`--yes` to save them all. It only runs when you run it, or when you say yes to the question
+first-run setup asks (it never scans without asking), and never looks beyond your own computer.
+
 ## Set the API key
 
 If the server needs a key:
