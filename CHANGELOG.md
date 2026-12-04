@@ -15,6 +15,12 @@ All notable changes are listed here. The format follows
   from the configuration docs.
 
 ### Added
+- **Code blocks you can read and copy.** Code in answers is now highlighted in a theme that
+  follows `display.theme`, under a small header such as `python · 12 lines · [1]`. Blocks over 15
+  lines get line numbers on terminals 60 columns or wider, and long lines wrap instead of running
+  off the screen (40 to 200 columns). `/copy code` copies the last code block, `/copy code 2` a
+  specific one by its `[n]`, and `/copy all` the whole answer. Plain `/copy` works as before.
+  While an answer streams, only the block still being written is redrawn.
 - **Project instructions.** `kunji chat` and `kunji ask` add a `KUNJI.md` (or `AGENTS.md`) from the
   current folder or a parent, up to the git root, to the system prompt (32 KB at most). The chat
   header shows `using KUNJI.md (1.2k tokens)` and `/context` prints what was loaded. Turn it off

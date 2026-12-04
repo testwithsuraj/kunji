@@ -50,6 +50,7 @@ from kunji.ui import (
     StreamView,
     Strip,
     answer,
+    code_blocks,
     error,
     get_console,
     hint,
@@ -1010,18 +1011,48 @@ class ChatSession:
             f"The original stays as {parent.id}. See it with: kunji history show {branch.id}",
         )
 
-    def cmd_copy(self, _: str) -> None:
+    def cmd_copy(self, arg: str) -> None:
+        words = arg.split()
+        if words and words[0] not in ("all", "code"):
+            error(t("copy.usage", arg=arg), t("copy.usage_hint"))
+            return
+        if len(words) > 2 or (words and words[0] == "all" and len(words) > 1):
+            error(t("copy.usage", arg=arg), t("copy.usage_hint"))
+            return
         for message in reversed(self.messages):
             if message.role == "assistant":
-                try:
-                    pyperclip.copy(message.content)
-                except (pyperclip.PyperclipException, OSError):
-                    warn("Could not copy to the clipboard.")
-                else:
-                    success("Copied the latest assistant response")
+                break
+        else:
+            hint("  " + t("copy.none"))
+            return
+        if words[:1] != ["code"]:
+            if self._to_clipboard(message.content):
+                success(t("copy.latest"))
+            return
+        blocks = code_blocks(message.content)
+        if not blocks:
+            warn(t("copy.no_code"))
+            return
+        number = len(blocks)  # plain `/copy code` takes the last block
+        if len(words) == 2:
+            if not words[1].isdecimal() or not 1 <= int(words[1]) <= len(blocks):
+                error(
+                    t("copy.bad_number", index=words[1]),
+                    t("copy.bad_number_hint", count=len(blocks)),
+                )
                 return
+            number = int(words[1])
+        block = blocks[number - 1]
+        if self._to_clipboard(block.code):
+            success(t("copy.code", index=number, language=block.language))
 
-        hint("  No response to copy yet.")
+    def _to_clipboard(self, text: str) -> bool:
+        try:
+            pyperclip.copy(text)
+        except (pyperclip.PyperclipException, OSError):
+            warn(t("copy.failed"))
+            return False
+        return True
 
     def cmd_clear(self, _: str) -> None:
         self.messages.clear()

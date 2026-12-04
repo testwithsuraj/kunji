@@ -49,6 +49,7 @@ Type `/` to see them all. The most useful ones:
 | `/edit` | Edit your last message in `$VISUAL` or `$EDITOR` and resend it |
 | `/undo` | Remove your last question and its answer (repeat to go further back). Cost already spent is not refunded |
 | `/branch` | Save this chat and continue in a new copy, keeping the original. Needs saved chats (not `--no-history`) |
+| `/copy code` | Copy the last code block of the answer (`/copy code 2` copies block `[2]`, `/copy all` the whole answer) |
 | `/new` | Start a fresh conversation |
 | `/save notes.md` | Export the chat as Markdown |
 

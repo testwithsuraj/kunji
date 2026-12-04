@@ -57,6 +57,7 @@ all its options.
 | `/edit` | Edit your last message in your editor (`$VISUAL` or `$EDITOR`), then resend it |
 | `/undo` | Remove your last question and its answer, and update the saved chat. Repeat to go back further. Tokens and cost already spent are not refunded: `/cost` and your usage history stay as they were |
 | `/branch` | Save the conversation so far as a new chat and continue in it, so you can try another direction. The original stays as it was. Not available in `--no-history` chats or with `chat.history` off (nothing is saved to keep the original) |
+| `/copy` | Copy the latest answer to the clipboard. `/copy code` copies its last code block, `/copy code 2` the block shown as `[2]` in its header, `/copy all` the whole answer |
 | `/new` | Start a fresh conversation |
 | `/save notes.md` | Export this chat as a Markdown file |
 | `/help` | All commands and shortcuts |

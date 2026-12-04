@@ -33,7 +33,7 @@ SLASH_COMMANDS: dict[str, str] = {
     "/edit": "Edit your last message in $EDITOR and resend it",
     "/undo": "Remove your last question and its answer (repeat to go back further)",
     "/branch": "Save this chat and continue in a new copy, keeping the original",
-    "/copy": "Copy the latest assistant response to the clipboard",
+    "/copy": "Copy the latest response (/copy code: last code block, /copy code 2: block 2)",
     "/new": "Start a new conversation",
     "/clear": "Start a new conversation (alias for /new)",
     "/save": "Export the conversation as a markdown file",
