@@ -251,17 +251,24 @@ def token_count(value: object) -> int:
 
 
 # Character costs used by estimate_tokens, measured against OpenAI's cl100k_base tokenizer
-# (tiktoken 0.14.0) on English prose, Python code, JSON, Hindi and Chinese samples. A space is
-# usually merged into the next word's token, so spaces are nearly free; a run of punctuation such
-# as `":{"` is a single token, while an isolated mark costs about one.
+# (tiktoken 0.14.0) on prose, code, JSON, Markdown, Hindi, Chinese, emoji and number samples.
+# A space is usually merged into the next word's token, so spaces are nearly free; `":{` is a
+# single token, so a short punctuation run costs about one; and digits are tokenized in groups
+# of three, so a ten-digit number is four tokens rather than two.
 _TOKEN_WORD_CHAR = 0.22
+_TOKEN_DIGIT_GROUP = 0.9
 _TOKEN_PUNCT_RUN = 1.05
 _TOKEN_PUNCT_EXTRA = 0.15
+_TOKEN_PUNCT_REPEAT = 0.03
+# A rule or banner (`-----`, `=====`) is one or two tokens however long it is: after this many
+# repeats the rest are free, so 100 dashes do not cost 16 tokens.
+_TOKEN_PUNCT_REPEAT_CAP = 20
 _TOKEN_SPACE = 0.04
 _TOKEN_NEWLINE = 0.35
 _TOKEN_INDIC_CHAR = 1.25
 _TOKEN_CJK_CHAR = 1.0
 _TOKEN_OTHER_CHAR = 0.8
+_TOKEN_ASTRAL_CHAR = 2.0  # emoji and other characters above U+FFFF
 
 # Scripts that cl100k_base barely covers: it splits these characters into 2-3 byte tokens, so a
 # character costs about one token instead of the quarter of a token ASCII text costs.
@@ -287,35 +294,61 @@ def estimate_tokens(text: str) -> int:
 
     Not exact: tokenizers differ per model family, so this is a calibrated guess (shown with a
     `~`), built from character classes instead of a flat four characters per token. Text, code,
-    JSON and non-Latin scripts cost very different amounts per character, and this tracks that
-    within 12% of OpenAI's cl100k_base counts on the samples in `tests/test_token_estimates.py`,
-    where the old `len(text) // 4` was 30-75% off for JSON, Hindi and Chinese.
+    JSON, Markdown, emoji and non-Latin scripts cost very different amounts per character, and
+    this tracks that within 12% of OpenAI's cl100k_base counts on the samples in
+    `tests/test_token_estimates.py`, where the old `len(text) // 4` was 30-75% off for JSON,
+    Hindi and Chinese.
+
+    The calibration is cl100k_base only. o200k_base (gpt-4o and the o-series) splits Devanagari
+    about three times finer — the Hindi sample is ~151 tokens there against 480 here — so for
+    those models non-Latin text is deliberately over-estimated rather than under-estimated.
     """
     if not text:
         return 0
     total = 0.0
-    punct_run = False
+    punct = 0  # marks in the current punctuation run
+    repeats = 0  # how many of those repeat the mark before them
+    previous = ""
+    digits = 0
     for char in text:
         code = ord(char)
         if code < 128:
             if char == "\n":
                 total += _TOKEN_NEWLINE
-                punct_run = False
+                punct = repeats = digits = 0
             elif char.isspace():
                 total += _TOKEN_SPACE
-                punct_run = False
+                punct = repeats = digits = 0
+            elif "0" <= char <= "9":
+                punct = repeats = 0
+                digits += 1
+                if digits % 3 == 1:  # one token per group of three digits
+                    total += _TOKEN_DIGIT_GROUP
             elif char.isalnum():
                 total += _TOKEN_WORD_CHAR
-                punct_run = False
+                punct = repeats = digits = 0
             else:
-                total += _TOKEN_PUNCT_EXTRA if punct_run else _TOKEN_PUNCT_RUN
-                punct_run = True
+                digits = 0
+                if punct == 0:
+                    total += _TOKEN_PUNCT_RUN
+                    repeats = 0
+                elif char == previous:
+                    repeats += 1
+                    if repeats <= _TOKEN_PUNCT_REPEAT_CAP:
+                        total += _TOKEN_PUNCT_REPEAT
+                else:
+                    total += _TOKEN_PUNCT_EXTRA
+                    repeats = 0
+                punct += 1
+                previous = char
         else:
-            punct_run = False
+            punct = repeats = digits = 0
             if _in_ranges(code, _INDIC_RANGES):
                 total += _TOKEN_INDIC_CHAR
             elif _in_ranges(code, _CJK_RANGES):
                 total += _TOKEN_CJK_CHAR
+            elif code > 0xFFFF:
+                total += _TOKEN_ASTRAL_CHAR
             else:
                 total += _TOKEN_OTHER_CHAR
     return max(1, round(total))

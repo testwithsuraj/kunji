@@ -6,10 +6,13 @@ import pytest
 
 from kunji.providers.base import estimate_tokens
 
-# The real counts below were measured with OpenAI's cl100k_base encoding (tiktoken 0.14.0). Models
-# differ: o200k_base (gpt-4o, o-series) is within a few percent of cl100k for English and code and
-# lower for Hindi, and local servers use their own tokenizers. A single fallback estimate has to
-# pick a middle ground, so these tests allow 15%.
+# The real counts below were measured with OpenAI's cl100k_base encoding. To refresh them:
+#   python3 -m venv /tmp/tok && /tmp/tok/bin/pip install tiktoken
+#   /tmp/tok/bin/python -c "import tiktoken; e = tiktoken.get_encoding('cl100k_base'); \
+#       print(len(e.encode(SAMPLE)))"
+# (tiktoken 0.14.0 was used here.) Models differ: o200k_base (gpt-4o, o-series) is within a few
+# percent of cl100k for English and code and much lower for Hindi, and local servers use their own
+# tokenizers. A single fallback estimate has to pick a middle ground, so these tests allow 12%.
 ENGLISH = """\
 The terminal is the best interface for a tool you use all day. It starts in a fraction of a
 second, it works over ssh, and it composes with everything else you already run. That is the
@@ -61,11 +64,22 @@ CJK = """\
 提供商，没有中间人。用量的记录也保存在你自己的磁盘上，所以你能看到每个回答花了多少钱，也可以随时删除。
 """
 
+# Long runs of one mark (a Markdown rule or a banner comment), emoji and long numbers used to be
+# counted badly: 100 dashes came out as 16 tokens against a real 2.
+MARKDOWN_RULE = "-" * 100
+BANNER = "# " + "-" * 77
+EMOJI = "\U0001F600" * 4
+LONG_NUMBER = "1234567890"
+
 ENGLISH_TOKENS = 163
 CODE_TOKENS = 123
 JSON_TOKENS = 90
 HINDI_TOKENS = 480
 CJK_TOKENS = 199
+RULE_TOKENS = 2
+BANNER_TOKENS = 3
+EMOJI_TOKENS = 8
+NUMBER_TOKENS = 4
 
 
 def _old_estimate(text: str) -> int:
@@ -81,12 +95,16 @@ def _old_estimate(text: str) -> int:
         ("json", JSON_SAMPLE, JSON_TOKENS),
         ("hindi", HINDI, HINDI_TOKENS),
         ("cjk", CJK, CJK_TOKENS),
+        ("markdown_rule", MARKDOWN_RULE, RULE_TOKENS),
+        ("banner", BANNER, BANNER_TOKENS),
+        ("emoji", EMOJI, EMOJI_TOKENS),
+        ("long_number", LONG_NUMBER, NUMBER_TOKENS),
     ],
 )
 def test_matches_a_real_tokenizer(name, sample, real):
     estimate = estimate_tokens(sample)
     error = abs(estimate - real) / real
-    assert error <= 0.15, f"{name}: estimated {estimate} tokens, real {real} ({error:.0%} off)"
+    assert error <= 0.12, f"{name}: estimated {estimate} tokens, real {real} ({error:.0%} off)"
 
 
 @pytest.mark.parametrize(
@@ -95,6 +113,9 @@ def test_matches_a_real_tokenizer(name, sample, real):
         ("json", JSON_SAMPLE, JSON_TOKENS),
         ("hindi", HINDI, HINDI_TOKENS),
         ("cjk", CJK, CJK_TOKENS),
+        ("markdown_rule", MARKDOWN_RULE, RULE_TOKENS),
+        ("emoji", EMOJI, EMOJI_TOKENS),
+        ("long_number", LONG_NUMBER, NUMBER_TOKENS),
     ],
 )
 def test_beats_the_old_four_characters_per_token_estimate(name, sample, real):
@@ -112,10 +133,13 @@ def test_worst_case_error_is_far_lower_than_the_old_estimate():
         (JSON_SAMPLE, JSON_TOKENS),
         (HINDI, HINDI_TOKENS),
         (CJK, CJK_TOKENS),
+        (MARKDOWN_RULE, RULE_TOKENS),
+        (EMOJI, EMOJI_TOKENS),
+        (LONG_NUMBER, NUMBER_TOKENS),
     ]
     new_worst = max(abs(estimate_tokens(text) - real) / real for text, real in samples)
     old_worst = max(abs(_old_estimate(text) - real) / real for text, real in samples)
-    assert new_worst <= 0.15, f"worst case is {new_worst:.0%} off"
+    assert new_worst <= 0.12, f"worst case is {new_worst:.0%} off"
     assert old_worst > 0.5, f"the old estimate was only {old_worst:.0%} off, so this is not a win"
 
 
@@ -150,6 +174,24 @@ def test_longer_text_never_estimates_fewer_tokens():
 def test_non_latin_text_costs_more_per_character_than_english():
     assert estimate_tokens(HINDI) / len(HINDI) > 3 * estimate_tokens(ENGLISH) / len(ENGLISH)
     assert estimate_tokens(CJK) / len(CJK) > 3 * estimate_tokens(ENGLISH) / len(ENGLISH)
+
+
+def test_a_long_rule_does_not_explode_the_estimate():
+    # Every mark after the first used to cost 0.15, so a 100-character rule came out as 16 tokens.
+    for rule in ("-" * 10, "-" * 40, "-" * 100, "=" * 80, "*" * 100):
+        assert estimate_tokens(rule) <= 4, f"{len(rule)} marks estimated as {estimate_tokens(rule)}"
+    assert estimate_tokens(MARKDOWN_RULE) == RULE_TOKENS
+
+
+def test_emoji_cost_more_than_one_token_each():
+    assert estimate_tokens(EMOJI) >= len(EMOJI) * 1.5
+    assert estimate_tokens(EMOJI) == EMOJI_TOKENS
+
+
+def test_digit_runs_are_grouped_like_a_tokenizer():
+    assert estimate_tokens(LONG_NUMBER) == NUMBER_TOKENS
+    assert estimate_tokens("1234") == 2
+    assert estimate_tokens("12345678901234567890") >= 6
 
 
 def test_a_large_message_is_estimated_quickly():
