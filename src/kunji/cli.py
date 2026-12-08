@@ -12,6 +12,7 @@ import os
 import platform
 import re
 import sys
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -578,6 +579,155 @@ def ask(
         _ask_json(cfg, content, model, system, images, json_schema)
         return
     one_shot(cfg, content, model, system, raw, images, cap)
+
+
+@app.command()
+def batch(
+    prompt: str = typer.Argument(..., help="Prompt text or @saved-prompt."),
+    files: list[Path] = typer.Argument(None, help="Text files to process."),
+    csv_file: Path = typer.Option(None, "--csv", help="Read items from this CSV file."),
+    column: str = typer.Option(None, "--column", help="CSV column used as {text}."),
+    out: Path = typer.Option(..., "--out", help="Output directory, or output CSV with --csv."),
+    model: str = typer.Option(None, "--model", "-m", help="provider:model"),
+    jobs: int = typer.Option(4, "--jobs", "-j", min=1, max=64, help="Concurrent requests."),
+    retries: int = typer.Option(1, "--retries", min=0, max=10, help="Retries per model."),
+    max_cost: MaxCostOption = None,
+    yes: bool = typer.Option(False, "--yes", "-y", help="Start without confirmation."),
+) -> None:
+    """Run one prompt over many text files or CSV rows, with resume and cost tracking."""
+    from rich.live import Live
+
+    from kunji import batch as batch_mode
+    from kunji import prompts
+    from kunji.ui import Card, is_plain
+
+    cfg = load_config()
+    cap = make_cap(cfg, max_cost)
+    if jobs < 1 or retries < 0:
+        error(t("batch.invalid_numbers"))
+        raise typer.Exit(2)
+    if csv_file is not None:
+        if files or not column:
+            error(t("batch.csv.usage"), t("batch.csv.usage_hint"))
+            raise typer.Exit(2)
+    elif not files or column:
+        error(t("batch.file.usage"), t("batch.file.usage_hint"))
+        raise typer.Exit(2)
+    try:
+        _prompt_name, template = batch_mode.resolve_template(prompt)
+        if csv_file is not None:
+            items, fields = batch_mode.csv_items(csv_file, column, template)
+            if out.exists() and out.is_dir():
+                raise ValueError(t("batch.out.csv_is_dir", path=str(out)))
+            out.parent.mkdir(parents=True, exist_ok=True)
+            state_file = batch_mode.state_path(out)
+            state = batch_mode.load_state(state_file)
+            completed = {key for key, value in state.items() if value.get("ok") is True}
+        else:
+            if out.exists() and not out.is_dir():
+                raise ValueError(t("batch.out.files_is_file", path=str(out)))
+            out.mkdir(parents=True, exist_ok=True)
+            items = batch_mode.file_items(files, template, out)
+            fields, state_file, state, completed = [], None, {}, set()
+    except (ValueError, prompts.PromptError) as exc:
+        error(str(exc), getattr(exc, "hint", ""))
+        raise typer.Exit(2) from exc
+    if not items:
+        error(t("batch.empty"))
+        raise typer.Exit(2)
+    pending_items = [
+        item
+        for item in items
+        if item.key not in completed and not (item.output is not None and item.output.exists())
+    ]
+    if not pending_items:
+        if csv_file is not None:
+            batch_mode.write_csv(out, fields, items, state)
+        success(t("batch.already_done"))
+        return
+    try:
+        spec, model_id = resolve_ref(cfg, model)
+    except ProviderError as exc:
+        show_provider_error(exc)
+        raise typer.Exit(2) from exc
+    estimate = batch_mode.estimate_cost(cfg, spec, model_id, pending_items)
+    pending = len(pending_items)
+    estimate_text = t("batch.estimate.unknown") if estimate is None else fmt_money(cfg, estimate)
+    console.print(
+        Card(
+            [
+                (t("batch.plan.items"), str(len(items))),
+                (t("batch.plan.pending"), str(pending)),
+                (t("batch.plan.model"), f"{spec.id}:{model_id}"),
+                (t("batch.plan.concurrency"), str(jobs)),
+                (t("batch.plan.max_cost"), estimate_text),
+            ],
+            title=t("batch.plan.title"),
+        )
+    )
+    if not yes:
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            error(t("batch.confirm.noninteractive"), t("batch.confirm.noninteractive_hint"))
+            raise typer.Exit(2)
+        if not typer.confirm(t("batch.confirm.question"), default=False):
+            hint(t("batch.cancelled"))
+            return
+    keystore.unlock()
+    write_lock = threading.Lock()
+
+    def persist(result: batch_mode.ItemResult) -> None:
+        if result.result is not None and result.item.output is not None:
+            atomic_write(
+                result.item.output,
+                (result.result.text + "\n").encode("utf-8"),
+                create_dir=False,
+            )
+        if state_file is not None:
+            with write_lock:
+                state[result.item.key] = batch_mode.result_state(result)
+                batch_mode.save_state(state_file, state)
+                batch_mode.write_csv(out, fields, items, state)
+
+    stats = batch_mode.BatchStats(len(items))
+    progress = batch_mode.BatchProgress(cfg, stats)
+    if is_plain():
+        results, stats = batch_mode.run_items(
+            cfg,
+            items,
+            spec,
+            model_id,
+            jobs=jobs,
+            retries=retries,
+            cap=cap,
+            completed=completed,
+            on_result=persist,
+            stats=stats,
+        )
+    else:
+        with Live(progress, console=console, refresh_per_second=8, transient=False):
+            results, stats = batch_mode.run_items(
+                cfg,
+                items,
+                spec,
+                model_id,
+                jobs=jobs,
+                retries=retries,
+                cap=cap,
+                completed=completed,
+                on_result=persist,
+                stats=stats,
+            )
+    console.print(Card(batch_mode.summary_rows(cfg, stats), title=t("batch.summary.title")))
+    failures = [result for result in results if not result.ok]
+    for result in failures[:5]:
+        warn(t("batch.item.failed", label=result.item.label, error=result.error))
+    if len(failures) > 5:
+        warn(t("batch.item.more_failed", count=len(failures) - 5))
+    if cap is not None and cap.hit:
+        warn(cap.stopped_message())
+        finish_capped(cap)
+    if failures:
+        raise typer.Exit(1)
 
 
 def _ask_json(

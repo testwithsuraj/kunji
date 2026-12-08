@@ -163,7 +163,7 @@ MAX_TIMEOUT_SECONDS = 86400.0  # one day; larger values are rejected by the sock
 
 
 def _positive_seconds(value: Any) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, int | float):
         return None
     try:
         seconds = float(value)

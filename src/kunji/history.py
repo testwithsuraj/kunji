@@ -733,12 +733,12 @@ def answer_meta_text(meta: object, cfg: Config | None = None) -> str:
         if isinstance(value, int) and not isinstance(value, bool):
             parts.append(f"{approx}{value:,} {label}")
     cost = meta.get("cost_usd")
-    if isinstance(cost, (int, float)) and not isinstance(cost, bool):
+    if isinstance(cost, int | float) and not isinstance(cost, bool):
         parts.append(fmt_money(cfg, float(cost)))
     elif parts:
         parts.append("cost unknown")
     elapsed = meta.get("elapsed")
-    if isinstance(elapsed, (int, float)) and not isinstance(elapsed, bool):
+    if isinstance(elapsed, int | float) and not isinstance(elapsed, bool):
         parts.append(f"{elapsed:.1f}s")
     if meta.get("interrupted"):
         parts.append("stopped")

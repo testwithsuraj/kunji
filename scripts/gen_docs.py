@@ -43,6 +43,15 @@ EXAMPLES: dict[str, list[tuple[str, str]]] = {
             ("System prompt from a file", 'kunji ask --system-file persona.txt "hello"'),
             ("Send command output", 'npm test 2>&1 | kunji ask "Why does this fail?"'),
             ("Plain output for scripts", 'kunji ask --raw "Write a haiku about git" > poem.txt')],
+    "batch": [
+        ("Summarize every Markdown file", "kunji batch @summarize docs/*.md --out summaries/"),
+        (
+            "Classify a CSV column with four concurrent requests",
+            'kunji batch "Classify sentiment: {text}" --csv reviews.csv '
+            "--column text --out results.csv -j 4",
+        ),
+        ("Resume safely without a prompt", "kunji batch @summarize docs/*.md --out summaries/ -y"),
+    ],
     "do": [("Describe a task, review the command, then run it",
             'kunji do "find files over 100 MB"'),
            ("Only show the command, never run it",
@@ -90,6 +99,7 @@ EXAMPLES: dict[str, list[tuple[str, str]]] = {
 DESCRIPTIONS = {
     "chat": "Chat with any AI model in your terminal using your own API key.",
     "ask": "Ask an AI model one question from the terminal, with pipes and file attachments.",
+    "batch": "Run one prompt over files or CSV rows with concurrency, retries and resume.",
     "do": "Describe a task in plain words; kunji shows the command, its risks, then runs it.",
     "compare": "Send one prompt to several AI models and compare speed, cost and answers.",
     "use": "Set the default AI model kunji uses.",
@@ -106,7 +116,7 @@ DESCRIPTIONS = {
     "version": "Show the kunji version and system details.",
 }
 
-ORDER = ["chat", "ask", "do", "compare", "keys", "models", "use", "providers", "prompts",
+ORDER = ["chat", "ask", "batch", "do", "compare", "keys", "models", "use", "providers", "prompts",
          "history", "usage", "budget", "config", "upgrade", "doctor", "version"]
 
 _MARKUP = re.compile(r"\[(?:/|dim|bold|italic|cyan|green|red)[^\]]*\]")
