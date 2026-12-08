@@ -51,6 +51,22 @@ def test_every_page_is_in_the_sidebar(docs):
     assert check_docs.sidebar_problems(docs) == []
 
 
+def test_provider_pages_name_the_right_api(docs):
+    """Bedrock speaks the Converse API, not the OpenAI format, so its page must not say it does."""
+    page = (docs / "providers" / "bedrock.md").read_text(encoding="utf-8")
+    assert "Bedrock Converse API" in page
+    assert "OpenAI-compatible API" not in page
+
+
+def test_cli_overview_documents_the_global_options(docs):
+    """The root options (`--plain`, `--model`, ...) are easy to leave out of the generated
+    reference, because they live on the Typer callback rather than on a command."""
+    page = (docs / "reference" / "cli" / "index.md").read_text(encoding="utf-8")
+    assert "## Global options" in page
+    for flag in ("`--plain`", "`--model`", "`--version`", "`--help`"):
+        assert flag in page
+
+
 CONFIG = (DOCS_SITE / "astro.config.mjs").read_text(encoding="utf-8")
 
 
