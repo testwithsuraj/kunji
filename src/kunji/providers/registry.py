@@ -136,6 +136,14 @@ BUILTIN: dict[str, ProviderSpec] = {
             key_url="https://cloud.cerebras.ai",
         ),
         ProviderSpec(
+            "sambanova",
+            "SambaNova Cloud",
+            "openai",
+            "https://api.sambanova.ai/v1",
+            env_vars=("SAMBANOVA_API_KEY",),
+            key_url="https://cloud.sambanova.ai/apis",
+        ),
+        ProviderSpec(
             "fireworks",
             "Fireworks AI",
             "openai",

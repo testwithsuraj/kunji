@@ -204,6 +204,7 @@ Free and local? Install [Ollama](https://ollama.com), then `kunji keys add ollam
 | `together` | Together AI | `TOGETHER_API_KEY` |
 | `deepinfra` | DeepInfra | `DEEPINFRA_API_KEY` |
 | `cerebras` | Cerebras | `CEREBRAS_API_KEY` |
+| `sambanova` | SambaNova Cloud | `SAMBANOVA_API_KEY` |
 | `fireworks` | Fireworks AI | `FIREWORKS_API_KEY` |
 | `huggingface` | Hugging Face | `HF_TOKEN` |
 | `perplexity` | Perplexity | `PERPLEXITY_API_KEY` |
