@@ -38,7 +38,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "hypothesis>=6.100", "ruff>=0.6", "pyinstaller>=6", "mypy>=2.4,<3"]
+dev = ["pytest>=8", "hypothesis>=6.100", "ruff>=0.6", "pyinstaller>=6", "mypy>=2.4,<3", "pyyaml>=6"]
 
 [project.urls]
 Homepage = "https://github.com/testwithsuraj/kunji"
