@@ -146,6 +146,12 @@ def arg_name(p) -> str:
     return str(name).lower()
 
 
+def flag_list(param) -> str:
+    """The option flags of one Typer parameter, for a table cell."""
+    opts = [*getattr(param, "opts", []), *getattr(param, "secondary_opts", [])]
+    return ", ".join(f"`{o}`" for o in opts)
+
+
 def param_rows(cmd) -> tuple[list[list[str]], list[list[str]]]:
     args, opts = [], []
     for p in cmd.params:
@@ -156,7 +162,7 @@ def param_rows(cmd) -> tuple[list[list[str]], list[list[str]]]:
             name = arg_name(p)
             args.append([f"`{name}`", "yes" if getattr(p, "required", False) else "no", help_text or "—"])
         else:
-            flags = ", ".join(f"`{o}`" for o in [*getattr(p, "opts", []), *getattr(p, "secondary_opts", [])])
+            flags = flag_list(p)
             default = ""
             default_val = getattr(p, "default", None)
             if not getattr(p, "is_flag", False) and default_val not in (None, "", (), []):
@@ -235,9 +241,9 @@ def gen_cli() -> None:
     for param in root.params:
         if getattr(param, "hidden", False) or getattr(param, "name", None) == "help":
             continue
-        flags = ", ".join(f"`{o}`" for o in [*getattr(param, "opts", []),
-                                            *getattr(param, "secondary_opts", [])])
-        global_rows.append([flags, md_escape(clean(getattr(param, "help", "") or "")) or "—"])
+        global_rows.append(
+            [flag_list(param), md_escape(clean(getattr(param, "help", "") or "")) or "—"]
+        )
     global_rows.append(["`-h`, `--help`", "Show the help for `kunji` or for a command."])
     overview = [frontmatter("Command reference", "Every kunji command, option and argument.",
                             order=0, label="Overview"),
