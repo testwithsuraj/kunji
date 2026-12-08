@@ -9,10 +9,12 @@ All notable changes are listed here. The format follows
 ### Changed
 - **Better token estimates when a provider reports no usage.** The `~` token counts were a flat
   four characters per token, which was 30-75% off for JSON, Markdown, Hindi and Chinese. They now
-  count letters, punctuation runs, whitespace and non-Latin scripts separately, so the estimate is
-  within about 10% of OpenAI's cl100k_base counts on English prose, code, JSON, Hindi and Chinese
-  samples (the average error across a 23-sample corpus drops from 23% to 8%). No new dependency and
-  no new network call.
+  count letters, punctuation runs and repeats, whitespace, groups of digits, emoji and non-Latin
+  scripts separately, so the estimate is within about 12% of OpenAI's cl100k_base counts on the
+  English, code, JSON, Hindi, Chinese, Markdown-rule, emoji and long-number samples (the average
+  error across a 23-sample corpus drops from 23% to 8%). A long rule such as `-----`, a banner
+  comment, an emoji or a ten-digit number no longer throws the count off. No new dependency and no
+  new network call.
 - **Setup guides for LM Studio, vLLM and the llama.cpp server.** The "Custom servers" docs page
   now shows, for each of them, how to start the server, the exact `kunji providers add` command
   and how to check the connection, plus a table of the common errors (server not running, wrong
