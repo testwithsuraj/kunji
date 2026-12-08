@@ -229,11 +229,27 @@ def gen_cli() -> None:
     # The @prompt shortcut is not a Typer command, document it on the overview.
     index_rows.insert(3, [f"[`kunji @name`]({BASE}/guides/saved-prompts/)",
                           "Run a saved prompt, e.g. `kunji @commit`"])
+
+    # Options on the root callback, so the reference never drifts from `kunji --help`.
+    global_rows = []
+    for param in root.params:
+        if getattr(param, "hidden", False) or getattr(param, "name", None) == "help":
+            continue
+        flags = ", ".join(f"`{o}`" for o in [*getattr(param, "opts", []),
+                                            *getattr(param, "secondary_opts", [])])
+        global_rows.append([flags, md_escape(clean(getattr(param, "help", "") or "")) or "—"])
+    global_rows.append(["`-h`, `--help`", "Show the help for `kunji` or for a command."])
     overview = [frontmatter("Command reference", "Every kunji command, option and argument.",
                             order=0, label="Overview"),
                 "Run `kunji` on its own to open the interactive menu. Every action in the menu "
                 "is also a command, listed below. Add `--help` to any command to see its options "
                 "in the terminal.", "", "```bash", "kunji --help", "```", "",
+                "## Global options", "",
+                "These go before the command and work with all of them:", "",
+                table(["Option", "What it does"], global_rows), "",
+                "For example, `kunji --plain usage` prints the usage table as `label: value` "
+                "lines for a screen reader.", "",
+                "## Commands", "",
                 table(["Command", "What it does"], index_rows), "",
                 f"Inside a chat you can also type slash commands; see "
                 f"[Chat commands]({BASE}/reference/chat-commands/)."]
@@ -307,7 +323,9 @@ def gen_providers() -> None:
     for i, spec in enumerate(BUILTIN.values()):
         kind = ("Google Cloud sign-in, no key" if spec.kind == "vertex" else
                 "Runs locally, no key" if not spec.needs_key else
-                "Anthropic API" if spec.kind == "anthropic" else "OpenAI-compatible API")
+                "Anthropic API" if spec.kind == "anthropic" else
+                "Bedrock Converse API" if spec.kind == "bedrock" else
+                "OpenAI-compatible API")
         title = f"Use {spec.name} in your terminal"
         desc = (f"Chat with {spec.name} models from the command line with kunji: "
                 f"set up your API key, pick a model and start chatting.")

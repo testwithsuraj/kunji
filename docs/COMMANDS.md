@@ -4,6 +4,18 @@ Run `kunji` on its own to open the menu: everything below is also there, no typi
 needed. Commands are handy for speed and for scripts. Add `--help` to any command for
 all its options.
 
+## Before the command
+
+These go before the command and work with all of them.
+
+| Option | What it does |
+| --- | --- |
+| `--plain` | Screen-reader friendly output: no boxes or live views, answers print once when finished, tables become `label: value` lines. Also `display.plain = true` in the config, or a `TERM=dumb` terminal |
+| `-m provider:model` · `--model` | Chat with that model, the same as `kunji chat -m …` |
+| `-V` · `--version` | Show the version and exit; add `--verbose` for the Python version and OS |
+| `--install-completion` · `--show-completion` | Install shell completion for the current shell, or print it to copy elsewhere |
+| `-h` · `--help` | Show the help for `kunji` or for a command |
+
 ## Getting started
 
 | Command | What it does |
