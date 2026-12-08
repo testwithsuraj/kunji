@@ -14,19 +14,22 @@ import yaml
 
 WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
 
+# A guard that finds no files passes silently, which is the failure it exists to prevent.
+EXPECTED = {"ci.yml", "release.yml", "pages.yml", "zizmor.yml"}
+
 
 class _StrictLoader(yaml.SafeLoader):
     """A SafeLoader that refuses a mapping with the same key twice."""
 
 
-def _no_duplicate_keys(loader: yaml.Loader, node: yaml.Node, deep: bool = False) -> dict:
-    seen: dict = {}
-    for key_node, value_node in node.value:  # type: ignore[attr-defined]
+def _no_duplicate_keys(loader, node, deep=False):
+    seen = {}
+    for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=deep)
         if key in seen:
             raise yaml.constructor.ConstructorError(
                 "while constructing a mapping",
-                node.start_mark,  # type: ignore[attr-defined]
+                node.start_mark,
                 f"found a duplicate key {key!r}",
                 key_node.start_mark,
             )
@@ -47,6 +50,13 @@ def _load(text: str) -> dict:
 
 def _parse(path: Path) -> dict:
     return _load(path.read_text(encoding="utf-8"))
+
+
+def test_the_workflow_folder_is_where_we_expect_it() -> None:
+    """Without this, a renamed folder would turn both checks below into an empty passing run."""
+    found = {path.name for path in WORKFLOWS.glob("*.yml")}
+    assert found >= EXPECTED, f"{WORKFLOWS} is missing {sorted(EXPECTED - found)}"
+    assert len(found) >= 10
 
 
 def test_the_loader_rejects_a_duplicate_key() -> None:
