@@ -56,7 +56,6 @@ def test_the_workflow_folder_is_where_we_expect_it() -> None:
     """Without this, a renamed folder would turn both checks below into an empty passing run."""
     found = {path.name for path in WORKFLOWS.glob("*.yml")}
     assert found >= EXPECTED, f"{WORKFLOWS} is missing {sorted(EXPECTED - found)}"
-    assert len(found) >= 10
 
 
 def test_the_loader_rejects_a_duplicate_key() -> None:

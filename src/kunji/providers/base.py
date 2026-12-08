@@ -289,6 +289,59 @@ def _in_ranges(code: int, ranges: tuple[tuple[int, int], ...]) -> bool:
     return any(start <= code <= end for start, end in ranges)
 
 
+class _Run:
+    """Where the current character sits in a run of punctuation or digits."""
+
+    __slots__ = ("digits", "previous", "punct", "repeats")
+
+    def __init__(self) -> None:
+        self.punct = 0  # marks in the current punctuation run
+        self.repeats = 0  # how many of those repeat the mark before them
+        self.previous = ""  # the last mark, only read while punct > 0
+        self.digits = 0  # digits in the current number
+
+    def reset(self) -> None:
+        self.punct = self.repeats = self.digits = 0
+        self.previous = ""
+
+
+def _cost(char: str, run: _Run) -> float:
+    """What one character adds to the estimate, updating the run it belongs to."""
+    code = ord(char)
+    if code >= 128:
+        run.reset()
+        if _in_ranges(code, _INDIC_RANGES):
+            return _TOKEN_INDIC_CHAR
+        if _in_ranges(code, _CJK_RANGES):
+            return _TOKEN_CJK_CHAR
+        return _TOKEN_ASTRAL_CHAR if code > 0xFFFF else _TOKEN_OTHER_CHAR
+    if char == "\n":
+        run.reset()
+        return _TOKEN_NEWLINE
+    if char.isspace():
+        run.reset()
+        return _TOKEN_SPACE
+    if "0" <= char <= "9":
+        run.punct = run.repeats = 0
+        run.digits += 1
+        # one token per group of three digits
+        return _TOKEN_DIGIT_GROUP if run.digits % 3 == 1 else 0.0
+    if char.isalnum():
+        run.reset()
+        return _TOKEN_WORD_CHAR
+    run.digits = 0
+    if run.punct == 0:
+        cost, run.repeats = _TOKEN_PUNCT_RUN, 0
+    elif char == run.previous:
+        run.repeats += 1
+        cost = _TOKEN_PUNCT_REPEAT if run.repeats <= _TOKEN_PUNCT_REPEAT_CAP else 0.0
+    else:
+        cost, run.repeats = _TOKEN_PUNCT_EXTRA, 0
+    run.punct += 1
+    run.previous = char
+    return cost
+
+
 def estimate_tokens(text: str) -> int:
     """Approximate how many tokens a model will see when a provider reports no usage.
 
@@ -306,51 +359,9 @@ def estimate_tokens(text: str) -> int:
     if not text:
         return 0
     total = 0.0
-    punct = 0  # marks in the current punctuation run
-    repeats = 0  # how many of those repeat the mark before them
-    previous = ""
-    digits = 0
+    run = _Run()
     for char in text:
-        code = ord(char)
-        if code < 128:
-            if char == "\n":
-                total += _TOKEN_NEWLINE
-                punct = repeats = digits = 0
-            elif char.isspace():
-                total += _TOKEN_SPACE
-                punct = repeats = digits = 0
-            elif "0" <= char <= "9":
-                punct = repeats = 0
-                digits += 1
-                if digits % 3 == 1:  # one token per group of three digits
-                    total += _TOKEN_DIGIT_GROUP
-            elif char.isalnum():
-                total += _TOKEN_WORD_CHAR
-                punct = repeats = digits = 0
-            else:
-                digits = 0
-                if punct == 0:
-                    total += _TOKEN_PUNCT_RUN
-                    repeats = 0
-                elif char == previous:
-                    repeats += 1
-                    if repeats <= _TOKEN_PUNCT_REPEAT_CAP:
-                        total += _TOKEN_PUNCT_REPEAT
-                else:
-                    total += _TOKEN_PUNCT_EXTRA
-                    repeats = 0
-                punct += 1
-                previous = char
-        else:
-            punct = repeats = digits = 0
-            if _in_ranges(code, _INDIC_RANGES):
-                total += _TOKEN_INDIC_CHAR
-            elif _in_ranges(code, _CJK_RANGES):
-                total += _TOKEN_CJK_CHAR
-            elif code > 0xFFFF:
-                total += _TOKEN_ASTRAL_CHAR
-            else:
-                total += _TOKEN_OTHER_CHAR
+        total += _cost(char, run)
     return max(1, round(total))
 
 
