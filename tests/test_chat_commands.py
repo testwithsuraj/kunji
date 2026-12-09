@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 from unittest.mock import Mock
+from urllib.parse import urlsplit
 
 import pyperclip
 
@@ -161,12 +162,12 @@ def test_retry_with_model_answers_once_with_it(console_at, monkeypatch):
     session = _retry_session(monkeypatch, seen)
     session.command("/retry groq:llama-3.3-70b-versatile")
     assert [m.content for m in session.messages] == ["hi", "again"]
-    assert "api.groq.com" in seen[0]
+    assert urlsplit(seen[0]).hostname == "api.groq.com"
     assert "llama-3.3-70b-versatile" in console.export_text(styles=False, clear=False)
     assert usage.spent_today_usd("groq") is not None
     assert session.ref == "ollama:llama"  # back to the current model
     session.command("/retry")
-    assert "api.groq.com" not in seen[1]
+    assert urlsplit(seen[1]).hostname != "api.groq.com"
 
 
 def test_retry_with_bad_model_changes_nothing(console_at, monkeypatch):
