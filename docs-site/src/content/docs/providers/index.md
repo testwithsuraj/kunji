@@ -23,6 +23,7 @@ Cloud account instead of a key.
 | Together AI | `together` | No | [Set up](/docs/providers/together/) |
 | DeepInfra | `deepinfra` | No | [Set up](/docs/providers/deepinfra/) |
 | Cerebras | `cerebras` | Free tier | [Set up](/docs/providers/cerebras/) |
+| SambaNova Cloud | `sambanova` | Free tier | [Set up](/docs/providers/sambanova/) |
 | Fireworks AI | `fireworks` | No | [Set up](/docs/providers/fireworks/) |
 | Hugging Face | `huggingface` | No | [Set up](/docs/providers/huggingface/) |
 | Perplexity | `perplexity` | No | [Set up](/docs/providers/perplexity/) |

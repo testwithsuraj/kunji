@@ -304,6 +304,51 @@ def test_deepinfra_models_and_stream_use_openai_path_and_bearer_auth():
     )
 
 
+def test_sambanova_builtin_models_and_stream_use_bearer_auth():
+    from typer.testing import CliRunner
+
+    from kunji.cli import app
+
+    spec = BUILTIN["sambanova"]
+    assert spec.kind == "openai"
+    assert spec.base_url == "https://api.sambanova.ai/v1"
+    assert spec.env_vars == ("SAMBANOVA_API_KEY",)
+    assert spec.key_url == "https://cloud.sambanova.ai/apis"
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, str(request.url), request.headers["authorization"]))
+        if request.url.path.endswith("/models"):
+            return httpx.Response(
+                200,
+                json={"object": "list", "data": [{"id": "Meta-Llama-3.3-70B-Instruct"}]},
+            )
+        return httpx.Response(
+            200,
+            content=sse(
+                {"choices": [{"delta": {"content": "Hi"}}]},
+                {"choices": [], "usage": {"prompt_tokens": 3, "completion_tokens": 1}},
+                "[DONE]",
+            ),
+        )
+
+    p = make_provider(spec, api_key="sn-test-123456789", transport=httpx.MockTransport(handler))
+    assert p.list_models() == ["Meta-Llama-3.3-70B-Instruct"]
+    events = list(p.stream("Meta-Llama-3.3-70B-Instruct", [Message("user", "hi")]))
+    assert "".join(e.text for e in events if e.text) == "Hi"
+    assert seen == [
+        ("GET", "https://api.sambanova.ai/v1/models", "Bearer sn-test-123456789"),
+        (
+            "POST",
+            "https://api.sambanova.ai/v1/chat/completions",
+            "Bearer sn-test-123456789",
+        ),
+    ]
+    result = CliRunner().invoke(app, ["providers"])
+    assert result.exit_code == 0 and "SambaNova Cloud" in result.output
+
+
 def test_perplexity_builtin_listed_in_cli():
     from typer.testing import CliRunner
 

@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **SambaNova Cloud provider.** Add it with `kunji keys add sambanova` (key from
+  `SAMBANOVA_API_KEY`) and use its OpenAI-compatible models with
+  `kunji chat -m sambanova:<model>`.
+
 ## [0.1.5] - 2026-12-08
 
 ### Changed
